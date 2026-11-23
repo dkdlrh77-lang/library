@@ -1054,6 +1054,53 @@ body[data-theme="night"] .yz .r-meta .r-pt{color:#f4b6cc}
 .rb-hl[aria-pressed="false"] .sw2{background:none;border:1.5px dashed var(--muted)}
 body.hl-off .body mark.hl{background:none;text-decoration:none;cursor:inherit}
 @media (max-width:767px){.rb-hl{width:36px}}
+
+/* ===== 페이지 넘김 읽기 (2026-11-23): 본문을 화면 높이로 나눠 쪽마다 옆으로 넘겨요 (리디북스처럼) =====
+   왼쪽 30% 누르기 = 이전 쪽 · 오른쪽 30% = 다음 쪽 · 가운데 = 맨 위 막대 숨기기/보이기 · 옆으로 밀기도 됨
+   PC 넓은 화면은 두 쪽 펼침. 마지막 쪽 다음은 '끝' 쪽(하트·댓글, 위아래로 스크롤) */
+html.pgmode,body.pgmode{overflow:hidden;height:100%;overscroll-behavior:none}
+body.pgmode .rprog{display:none}
+body.pgmode .rbar{transition:transform .22s ease}
+body.pgmode.ui-off .rbar{transform:translateY(-110%)}
+body.pgmode .pg-clip{position:fixed;top:76px;bottom:calc(46px + var(--safe-b));overflow:hidden}
+body.pgmode .pg-track{height:100%;column-fill:auto;will-change:transform}
+body.pgmode .pg-track.anim{transition:transform .3s cubic-bezier(.25,.8,.3,1)}
+body.pgmode .article{width:auto;margin:0;padding:0}
+body.pgmode .a-title{font-size:30px}
+body.pgmode .body{margin-top:32px}
+body.pgmode .a-end{position:fixed;left:0;right:0;top:52px;bottom:0;z-index:15;width:auto;margin:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--page);padding:14px max(22px,calc((100% - var(--rwidth)) / 2)) calc(56px + var(--safe-b));transform:translateX(100%);visibility:hidden;transition:transform .3s cubic-bezier(.25,.8,.3,1),visibility 0s .3s}
+body.pgmode.pg-at-end .a-end{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.25,.8,.3,1)}
+body.pgmode.pg-nofx .a-end,body.pgmode.pg-nofx.pg-at-end .a-end{transition:none}
+.pg-back{display:none}
+body.pgmode .pg-back{display:inline-flex;margin:0 0 8px -8px}
+.pg-foot{display:none}
+body.pgmode .pg-foot{display:flex;position:fixed;left:0;right:0;bottom:calc(12px + var(--safe-b));z-index:14;align-items:center;justify-content:center;gap:12px;font:400 11px/1 'Galmuri9',var(--f-ui);color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
+body.pgmode.pg-at-end .pg-foot{display:none}
+.pg-foot .pbar{width:90px;height:3px;border-radius:2px;background:var(--prog-bg);overflow:hidden}
+.pg-foot .pbar i{display:block;height:100%;width:0;background:var(--prog);transition:width .3s}
+.pg-arrow{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:768px){
+  body.pgmode .pg-arrow{display:block;position:fixed;top:50%;z-index:14;width:44px;height:72px;margin-top:-36px;border:0;border-radius:12px;background:none;color:var(--muted);font-size:32px;line-height:1;opacity:.35;transition:opacity .15s,background .15s}
+  body.pgmode .pg-arrow:hover{opacity:1;background:var(--hover);color:var(--text)}
+  body.pgmode .pg-arrow:disabled,body.pgmode.pg-at-end .pg-arrow{display:none}
+}
+.pg-guide{position:fixed;inset:0;z-index:70;display:grid;grid-template-columns:30% 40% 30%;background:rgba(43,40,48,.45);animation:fade .2s}
+.pg-guide div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font:400 22px/1.3 'OwnglyphParkDaHyun','Jua',var(--f-ui);text-align:center;border-right:2px dashed rgba(255,255,255,.6);text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.pg-guide div:last-of-type{border-right:0}
+.pg-guide small{font:12px/1.5 var(--f-ui);opacity:.92}
+.pg-guide button{position:absolute;left:50%;bottom:calc(80px + var(--safe-b));transform:translateX(-50%);height:44px;padding:0 24px;border:2.5px solid #191513;border-radius:22px;background:#fffdfc;color:#191513;font:400 20px/1 'OwnglyphParkDaHyun','Jua',var(--f-ui);box-shadow:3px 3px 0 #191513}
+.vmodes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vmodes button{min-height:56px;padding:6px;border:1.5px solid var(--line);border-radius:12px;background:var(--page);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px}
+.vmodes button small{font-size:11px;color:var(--muted)}
+.vmodes button.on{border:2px solid var(--gold);background:var(--hover);font-weight:600}
+.vmodes.sm button{min-height:38px}
+.vmodes+.vlab{margin-top:12px}
+@media (max-width:767px){
+  body.pgmode .pg-clip{top:66px;bottom:calc(42px + var(--safe-b))}
+  body.pgmode .a-title{font-size:25px}
+  body.pgmode .body{margin-top:26px}
+  body.pgmode .pg-foot{bottom:calc(10px + var(--safe-b))}
+}
 </style>
 </head>
 <body data-theme="berry">
@@ -1163,7 +1210,7 @@ let curPage = 1, searchQ = '';            // 한 페이지 5편 + 제목 검색
 const PAGE = 5;
 
 const isMobile = () => matchMedia('(max-width:767px)').matches;
-const defaults = { theme:'berry', font:'ridi', size:18, lh:1.9, width:720, pgap:0.8 };
+const defaults = { theme:'berry', font:'ridi', size:18, lh:1.9, width:720, pgap:0.8, mode:'page', fx:'slide' };   // mode: 'page' 페이지 넘김(기본) / 'scroll' 스크롤
 let prefs = Object.assign({}, defaults);
 try { const s = localStorage.getItem('reader-prefs'); if (s) prefs = Object.assign(prefs, JSON.parse(s)); } catch(e){}
 // 겨울 디자인으로 바뀌면서 한 번만 새 기본값으로 맞춰요
@@ -1197,6 +1244,12 @@ function applyPrefs(){
   r.setProperty('--rlh', prefs.lh);
   r.setProperty('--rwidth', prefs.width + 'px');
   r.setProperty('--pgap', prefs.pgap + 'em');
+  // 읽기 방식 (2026-11-23): 읽는 화면에서만 페이지 넘김 모드
+  const pg = view === 'reader' && prefs.mode === 'page';
+  document.documentElement.classList.toggle('pgmode', pg);
+  document.body.classList.toggle('pgmode', pg);
+  document.body.classList.toggle('pg-nofx', prefs.fx === 'none');
+  if (!pg) document.body.classList.remove('ui-off', 'pg-at-end');
 }
 applyPrefs();
 function themeMenu(anchor, after){ prefs.theme = prefs.theme === 'berry' ? 'night' : 'berry'; savePrefs(); applyPrefs(); after(); }
@@ -2072,17 +2125,25 @@ async function renderReader(id){
     '<button class="rb-hl" id="hlBtn" aria-pressed="' + !prefs.hlOff + '" aria-label="형광펜 보기" title="형광펜 보이기 · 숨기기"><span class="sw2" aria-hidden="true"></span></button>' +
     '<button class="rb-cm" id="cmBtn" aria-haspopup="dialog" aria-expanded="false">' + ic('chat','sm') + '<span class="lb">댓글</span> <span id="cmN">' + (cmtCount(n.id) || '') + '</span><span class="dot hidden" id="cmDot"></span><span class="sr" id="cmSr"></span></button>' +
     '<button class="btn ghost" id="setBtn" aria-haspopup="dialog">보기 설정</button></div></header>' +
-    '<main><article class="article"><div class="a-folder">' + (isPrivFolder(n.folderId) ? ic('lock','sm') : '') + esc(folderName(n.folderId)) + '</div>' +
+    '<main><div class="pg-clip" id="pgClip"><div class="pg-track" id="pgTrack"><article class="article"><div class="a-folder">' + (isPrivFolder(n.folderId) ? ic('lock','sm') : '') + esc(folderName(n.folderId)) + '</div>' +
     '<h1 class="a-title">' + esc(n.title) + '</h1>' +
     '<div class="a-meta" id="aMeta"></div>' +
-    '<div id="bodyHost"><div class="r-loading">본문을 불러오는 중…</div></div></article>' +
-    '<section class="a-end hidden" id="aEnd" aria-label="작품 끝"></section></main>';
+    '<div id="bodyHost"><div class="r-loading">본문을 불러오는 중…</div></div></article><span id="pgSent"></span></div></div>' +
+    '<section class="a-end hidden" id="aEnd" aria-label="작품 끝"></section>' +
+    '<button class="pg-arrow l" id="pgL" aria-label="이전 쪽">‹</button><button class="pg-arrow r" id="pgR" aria-label="다음 쪽">›</button>' +
+    '<div class="pg-foot" aria-hidden="true"><span id="pgNum"></span><span class="pbar"><i id="pgBar"></i></span><span id="pgPct"></span></div></main>';
   const drawMeta = () => { const m = $app.querySelector('#aMeta'); if (m) m.textContent = fmtN(n.chars) + '자 · ' + fmtD(n.added) + (st() ? ' · ' + st() : ''); };
   drawMeta();
   $app.querySelector('#backBtn').onclick = () => { location.hash = ''; };
   $app.querySelector('#setBtn').onclick = toggleSettings;
   $app.querySelector('#hlBtn').onclick = toggleHl;
   $app.querySelector('#cmBtn').onclick = () => togglePreview(n);
+  $app.querySelector('#pgL').onclick = () => pgGo(pg.page - 1, true);
+  $app.querySelector('#pgR').onclick = () => pgGo(pg.page + 1, true);
+  // 가려진 칸이 글자 고르기 등으로 저절로 옆으로 밀리지 않게
+  const clip = $app.querySelector('#pgClip'); clip.addEventListener('scroll', () => { clip.scrollLeft = 0; clip.scrollTop = 0; });
+  pg = { page: 0, B: 1, step: 0 };
+  document.body.classList.remove('ui-off', 'pg-at-end');
   closeReaderLayers();
   hlList = []; hlFor = n.id; hlText = null;
   updateCmBtn(n);
@@ -2100,9 +2161,9 @@ async function renderReader(id){
   const prev = sib[i-1], next = sib[i+1];
   const end = $app.querySelector('#aEnd');
   end.classList.remove('hidden');
-  const drawEnd = () => {
+  let drawEnd = () => {
     const pn = partnerName();
-    end.innerHTML = '<div class="end-mark"><span>끝</span></div><div class="end-mascot">' + pair('bare') + '</div>' +
+    end.innerHTML = '<button class="btn text pg-back" id="pgBack">‹ 앞 쪽으로</button><div class="end-mark"><span>끝</span></div><div class="end-mascot">' + pair('bare') + '</div>' +
       '<div class="end-rate"><p>이 작품에 하트를 남겨 주세요</p>' + heartsEdit(n.id, myScore(n.id), true) +
       '<div class="end-partner"><span>' + esc(pn) + '</span>' + heartsRO(partnerScore(n.id), pn) + '</div></div>' +
       '<div class="nav2">' +
@@ -2112,11 +2173,13 @@ async function renderReader(id){
       '<section class="cmts" id="cmts" aria-label="댓글"></section>';
     end.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openNovel(b.dataset.go));
     end.querySelector('#toLib').onclick = () => { location.hash = ''; };
+    end.querySelector('#pgBack').onclick = () => pgGo(pg.B - 1, true);
     end.querySelector('#markBtn').onclick = () => { setRead(n.id, isRead(n.id) ? 0 : 1); drawEnd(); drawMeta(); };
-    bindHearts(end, () => { drawEnd(); drawComments(n); const b = end.querySelector('.hearts.edit .h[data-s="' + (myScore(n.id) || 1) + '"]'); if (b) b.focus({preventScroll:true}); });
+    bindHearts(end, () => { drawEnd(); const b = end.querySelector('.hearts.edit .h[data-s="' + (myScore(n.id) || 1) + '"]'); if (b) b.focus({preventScroll:true}); });
   };
   drawEnd();
   end._redraw = () => { drawEnd(); drawMeta(); };
+  const drawEnd0 = drawEnd; drawEnd = () => { drawEnd0(); drawComments(n); };   // 다시 그려도 댓글 칸이 비지 않게
   loadComments(n);
   // 작품 끝(댓글 칸)까지 오면 댓글을 본 걸로 쳐요
   if ('IntersectionObserver' in window) {
@@ -2125,7 +2188,13 @@ async function renderReader(id){
   }
 
   const p = progress[n.id];
-  if (p && p > 0.01 && p < 0.95) {
+  if (pgOn()) {
+    const resume = p && p > 0.01 && p < 0.95;
+    pgLayout(resume ? p : 0);
+    if (resume) toast('읽던 곳부터 이어서 보여 드려요');
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (readerId === id && pgOn()) pgLayout(pgPct()); });
+    pgGuide();
+  } else if (p && p > 0.01 && p < 0.95) {
     requestAnimationFrame(() => {
       const max = document.documentElement.scrollHeight - innerHeight;
       window.scrollTo(0, p * max);
@@ -2141,19 +2210,125 @@ function updateProg(){
   const t = document.getElementById('rpct'); if (t) t.textContent = Math.round(pct*100) + '%';
   return pct;
 }
-window.addEventListener('scroll', () => {
-  if (view !== 'reader' || !readerId || !document.querySelector('.body')) return;
-  const pct = updateProg();
+function saveProg(pct, wait){
   clearTimeout(saveTimer);
   const id = readerId;
   saveTimer = setTimeout(() => {
-    if (isRead(id)) return;
+    if (isRead(id) || readerId !== id) return;
     if (Math.abs((progress[id] || 0) - pct) > 0.004) {
       setRead(id, pct >= 0.95 ? 1 : pct);          // 끝까지 읽으면 자동으로 ✓ 읽음
       if (pct >= 0.95) { const e = document.getElementById('aEnd'); if (e && e._redraw) e._redraw(); }
     }
-  }, 1500);
+  }, wait || 1500);
+}
+window.addEventListener('scroll', () => {
+  if (view !== 'reader' || !readerId || !document.querySelector('.body') || pgOn()) return;
+  saveProg(updateProg());
 }, { passive: true });
+
+/* ---------- 페이지 넘김 (2026-11-23) ----------
+   본문(제목 포함)을 화면 높이에 맞는 단(column)으로 나누고, 한 쪽씩 옆으로 밀어서 보여 줘요.
+   쪽 번호 0 ~ B-1 = 본문, B = '끝' 쪽(하트 · 이전/다음 작품 · 댓글). 읽은 정도 = 쪽 / B (끝 쪽 = 100%)
+   스크롤 방식과 같은 %를 써서, 방식을 바꾸거나 다른 기기에서 열어도 이어 읽기 돼요 */
+let pg = { page: 0, B: 1, step: 0 };
+const pgOn = () => document.body.classList.contains('pgmode');
+const pgPct = () => pg.B > 0 ? Math.min(1, pg.page / pg.B) : 0;
+const pgAtEnd = () => pgOn() && pg.page >= pg.B;
+function pgLayout(pct){
+  const clip = document.getElementById('pgClip'), track = document.getElementById('pgTrack'), sent = document.getElementById('pgSent');
+  if (!clip || !track || !sent || !pgOn()) return;
+  const side = document.querySelector('.cpv') && !isMobile() ? 380 : 0;   // PC 미리 보기 칸이 열려 있으면 그만큼 비켜요
+  const W = innerWidth - side, two = W >= 1024;
+  const gap = two ? 88 : (isMobile() ? 44 : 64);
+  const colW = two ? Math.min(prefs.width, Math.floor((W - 160 - gap) / 2)) : Math.min(prefs.width, W - (isMobile() ? 44 : 120));
+  const inner = two ? colW * 2 + gap : colW;
+  clip.style.width = inner + 'px'; clip.style.left = Math.round((W - inner) / 2) + 'px';
+  track.style.columnCount = two ? 2 : 1; track.style.columnGap = gap + 'px';
+  pg.step = inner + gap;
+  track.classList.remove('anim'); track.style.transform = 'none';
+  const t = track.getBoundingClientRect(), e = sent.getBoundingClientRect();
+  pg.B = Math.max(1, Math.floor((e.left - t.left + 1) / pg.step) + 1);
+  const r = document.getElementById('pgR'); if (r) r.style.right = (side + 8) + 'px';
+  const l = document.getElementById('pgL'); if (l) l.style.left = '8px';
+  pgGo(pct >= 0.999 ? pg.B : Math.min(pg.B - 1, Math.round(pct * pg.B)), false, true);
+}
+function pgGo(n, anim, quiet){
+  const track = document.getElementById('pgTrack'); if (!track || !pgOn()) return;
+  const was = pg.page;
+  pg.page = Math.max(0, Math.min(pg.B, n));
+  const atEnd = pg.page >= pg.B;
+  track.classList.toggle('anim', !!anim && prefs.fx !== 'none');
+  track.style.transform = 'translateX(' + (-Math.min(pg.page, pg.B - 1) * pg.step) + 'px)';
+  document.body.classList.toggle('pg-at-end', atEnd);
+  if (atEnd) { document.body.classList.remove('ui-off'); hideHlBar(); hideHlPop(); }
+  const pct = pgPct();
+  const num = document.getElementById('pgNum'); if (num) num.textContent = (Math.min(pg.page, pg.B - 1) + 1) + ' / ' + pg.B;
+  const bar = document.getElementById('pgBar'); if (bar) bar.style.width = (pct * 100) + '%';
+  const pp = document.getElementById('pgPct'); if (pp) pp.textContent = Math.round(pct * 100) + '%';
+  const t = document.getElementById('rpct'); if (t) t.textContent = Math.round(pct * 100) + '%';
+  const l = document.getElementById('pgL'); if (l) l.disabled = pg.page <= 0;
+  const r = document.getElementById('pgR'); if (r) r.disabled = atEnd;
+  if (!quiet && was !== pg.page) { hideHlPop(); saveProg(pct, 800); }
+  if (atEnd && was !== pg.page) { const e = document.getElementById('aEnd'); if (e) e.scrollTop = 0; }
+}
+// 어떤 쪽에 있는 글자인지 (형광펜 모아 보기에서 누르면 그 쪽으로)
+function pgShow(el){
+  const track = document.getElementById('pgTrack'); if (!track || !el) return;
+  const off = el.getBoundingClientRect().left - track.getBoundingClientRect().left;
+  pgGo(Math.floor((off + 1) / pg.step), true);
+}
+function pgGuide(){
+  try { if (localStorage.getItem('pg-guide')) return; localStorage.setItem('pg-guide', '1'); } catch(e) { return; }
+  const g = document.createElement('div'); g.className = 'pg-guide';
+  g.innerHTML = '<div>‹<br>이전 쪽<small>누르거나<br>오른쪽으로 밀기</small></div><div>메뉴<small>맨 위 막대<br>숨기기 · 보이기</small></div><div>›<br>다음 쪽<small>누르거나<br>왼쪽으로 밀기</small></div><button>알겠다!</button>';
+  g.onclick = () => g.remove();
+  document.body.appendChild(g);
+}
+// 누르기 · 밀기 · 키보드
+let pgBusy = false;
+const PG_SKIP = '.rbar,.cpv,.cpv-scrim,.vset,.hlbar,.hlpop,.scrim,.modal,.sheet,.pop,.toasts,.pg-guide,.a-end,.pg-arrow,button,a,input,textarea,select';
+window.addEventListener('pointerdown', () => {
+  const s = window.getSelection();
+  pgBusy = !!document.querySelector('.hlpop,.hlbar,.vset,.pg-guide') || !!(s && !s.isCollapsed);   // 창을 닫거나 글자 고르기를 풀려고 누른 거면 안 넘겨요
+}, true);
+let pgSwiped = false;
+document.addEventListener('click', e => {
+  if (view !== 'reader' || !pgOn() || pgAtEnd() || pgSwiped) return;
+  if (pgBusy) { pgBusy = false; return; }
+  if (e.target.closest && e.target.closest(PG_SKIP)) return;
+  if (!prefs.hlOff && e.target.closest && e.target.closest('.body mark.hl')) return;   // 형광펜 누르기는 그대로
+  const s = window.getSelection(); if (s && !s.isCollapsed) return;
+  const side = document.querySelector('.cpv') && !isMobile() ? 380 : 0, x = e.clientX / (innerWidth - side);
+  if (x < .3) pgGo(pg.page - 1, true);
+  else if (x > .7) pgGo(pg.page + 1, true);
+  else document.body.classList.toggle('ui-off');
+});
+let pgTx = null, pgTy = 0;
+document.addEventListener('touchstart', e => {
+  pgTx = null;
+  if (view !== 'reader' || !pgOn() || e.touches.length !== 1) return;
+  if (e.target.closest && e.target.closest('.rbar,.cpv,.vset,.hlbar,.hlpop,.scrim,.modal,.sheet,textarea,input')) return;
+  pgTx = e.touches[0].clientX; pgTy = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (pgTx == null || !pgOn()) return;
+  const dx = e.changedTouches[0].clientX - pgTx, dy = e.changedTouches[0].clientY - pgTy; pgTx = null;
+  const s = window.getSelection(); if (s && !s.isCollapsed) return;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  if (pgAtEnd()) { if (dx > 0) pgGo(pg.B - 1, true); else return; }   // 끝 쪽에서는 오른쪽으로 밀면 앞 쪽으로
+  else pgGo(pg.page + (dx < 0 ? 1 : -1), true);
+  pgSwiped = true; setTimeout(() => pgSwiped = false, 400);
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  if (view !== 'reader' || !pgOn() || e.metaKey || e.ctrlKey || e.altKey) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if (document.querySelector('.vset,.scrim,.modal')) return;
+  if (pgAtEnd() && e.key !== 'ArrowLeft') return;   // 끝 쪽은 위아래로 스크롤
+  if (['ArrowRight','PageDown',' '].indexOf(e.key) >= 0) { e.preventDefault(); pgGo(pg.page + 1, true); }
+  else if (['ArrowLeft','PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); pgGo(pg.page - 1, true); }
+});
+let pgRs = null;
+window.addEventListener('resize', () => { if (view !== 'reader' || !pgOn()) return; clearTimeout(pgRs); const p = pgPct(); pgRs = setTimeout(() => pgLayout(p), 150); });
 
 /* ---------- comments ---------- */
 let cmtList = [], cmtFor = null, cmtState = 'loading', cmtDraft = '';
@@ -2251,6 +2426,7 @@ function closePreview(){
   const p = document.querySelector('.cpv'); if (!p) return;
   p.remove(); document.querySelectorAll('.cpv-scrim').forEach(x => x.remove());
   document.body.classList.remove('cpv-open');
+  if (pgOn() && !isMobile()) pgLayout(pgPct());
   document.removeEventListener('keydown', p._key);
   const b = document.getElementById('cmBtn'); if (b) { b.setAttribute('aria-expanded', 'false'); if (p._focus) b.focus(); }
 }
@@ -2260,6 +2436,7 @@ function togglePreview(n){
   const p = document.createElement('aside'); p.className = 'cpv'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', '댓글 · 형광펜 미리 보기');
   if (isMobile()) { const sc = document.createElement('div'); sc.className = 'cpv-scrim'; sc.onclick = closePreview; document.body.appendChild(sc); }
   document.body.appendChild(p); document.body.classList.add('cpv-open');
+  if (pgOn() && !isMobile()) pgLayout(pgPct());
   p._key = e => { if (e.key === 'Escape') { p._focus = true; closePreview(); } };
   document.addEventListener('keydown', p._key);
   document.getElementById('cmBtn').setAttribute('aria-expanded', 'true');
@@ -2280,7 +2457,7 @@ function drawPreview(n){
       const mine = c.user_id === me.id, fresh = !mine && Date.parse(c.created_at) > (cmtSeen[n.id] || 0);
       return '<li class="cmt' + (mine ? ' mine' : '') + '"><div class="c-head"><b>' + esc(mine ? (members[me.id] || '나') : (members[c.user_id] || '동행')) + '</b><time datetime="' + c.created_at + '">' + fmtD(c.created_at) + '</time>' + (fresh ? '<span class="c-new">새 댓글</span>' : '') + '</div><div class="c-body">' + esc(c.body) + '</div></li>';
     }).join('') + '</ul>';
-    h += '</div><div class="cpv-foot"><button class="btn primary" data-goend>끝으로 가서 댓글 쓰기 ↓</button></div>';
+    h += '</div><div class="cpv-foot"><button class="btn primary" data-goend>' + (pgOn() ? '끝 쪽으로 가서 댓글 쓰기 ›' : '끝으로 가서 댓글 쓰기 ↓') + '</button></div>';
   } else {
     h += '<p class="cpv-note">누르면 그 줄로 간다. 내 형광펜은 그은 곳을 눌러서 첨언을 쓰거나 지울 수 있다고? 점선 밑줄 = 첨언 있음</p><div class="cpv-list">';
     if (!hlOK) h += '<div class="c-empty">형광펜을 쓰려면 Supabase에서 형광펜_퀘스트날짜_추가.sql을 실행해 주세요.</div>';
@@ -2293,11 +2470,11 @@ function drawPreview(n){
   p.querySelector('[data-cx]').onclick = () => { p._focus = true; closePreview(); };
   p.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { cpvTab = b.dataset.t; drawPreview(n); if (cpvTab === 'c' && cmtState === 'ok') { markSeen(n.id); updateCmBtn(n); } });
   const ge = p.querySelector('[data-goend]');
-  if (ge) ge.onclick = () => { closePreview(); const c = document.getElementById('cmts'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => { const t = c.querySelector('textarea'); if (t) t.focus({ preventScroll: true }); }, 500); } };
+  if (ge) ge.onclick = () => { closePreview(); if (pgOn()) { pgGo(pg.B, true); setTimeout(() => { const t = document.querySelector('#cmts textarea'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }, 380); return; } const c = document.getElementById('cmts'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => { const t = c.querySelector('textarea'); if (t) t.focus({ preventScroll: true }); }, 500); } };
   p.querySelectorAll('[data-hgo]').forEach(b => b.onclick = () => {
     const m = document.querySelector('.body mark[data-hl~="' + b.dataset.hgo + '"]'); if (!m) return;
     if (isMobile()) closePreview();
-    m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (pgOn()) pgShow(m); else m.scrollIntoView({ behavior: 'smooth', block: 'center' });
     document.querySelectorAll('.body mark[data-hl~="' + b.dataset.hgo + '"]').forEach(x => { x.classList.add('flash'); setTimeout(() => x.classList.remove('flash'), 1800); });
   });
   if (cpvTab === 'c' && cmtState === 'ok') { markSeen(n.id); updateCmBtn(n); }
@@ -2499,6 +2676,10 @@ function toggleSettings(){
   const s = document.createElement('div'); s.className = 'vset'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', '보기 설정');
   const draw = () => {
     s.innerHTML = '<div class="vset-head"><h3>보기 설정</h3><button class="icon-btn" data-close aria-label="닫기">' + ic('x') + '</button></div>' +
+      '<div class="vgrp"><div class="vlab">읽기 방식</div><div class="vmodes">' +
+        [['page','↔ 페이지 넘김','양옆을 눌러 넘기기'],['scroll','↕ 스크롤','위아래로 내리며 읽기']].map(o => '<button data-mode="' + o[0] + '" class="' + (prefs.mode === o[0] ? 'on' : '') + '" aria-pressed="' + (prefs.mode === o[0]) + '">' + o[1] + '<small>' + o[2] + '</small></button>').join('') + '</div>' +
+        (prefs.mode === 'page' ? '<div class="vlab">넘길 때 효과</div><div class="vmodes sm">' + [['slide','슬라이드'],['none','없음']].map(o => '<button data-fx="' + o[0] + '" class="' + (prefs.fx === o[0] ? 'on' : '') + '" aria-pressed="' + (prefs.fx === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' : '') +
+      '</div>' +
       '<div class="vgrp"><div class="vlab">배경</div><div class="swatches">' +
         Object.keys(THEMES).map(t => '<button class="swatch' + (prefs.theme === t ? ' on' : '') + '" data-theme="' + t + '" aria-pressed="' + (prefs.theme === t) + '"><i style="background:' + THEMES[t].bg + '"></i>' + THEMES[t].label + (prefs.theme === t ? '<span class="ck">' + ic('check','sm') + '</span>' : '') + '</button>').join('') +
       '</div></div>' +
@@ -2512,17 +2693,20 @@ function toggleSettings(){
     s.querySelector('[data-close]').onclick = () => s._close();
     s.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { prefs.theme = b.dataset.theme; commit('[data-theme="' + b.dataset.theme + '"]'); });
     s.querySelectorAll('[data-font]').forEach(b => b.onclick = () => { prefs.font = b.dataset.font; commit('[data-font="' + b.dataset.font + '"]'); });
+    s.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (prefs.mode === b.dataset.mode) return; prefs.mode = b.dataset.mode; commit('[data-mode="' + b.dataset.mode + '"]'); });
+    s.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { prefs.fx = b.dataset.fx; commit('[data-fx="' + b.dataset.fx + '"]'); });
     s.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
       const [k, d] = b.dataset.step.split(':'), c = STEPS[k];
       prefs[k] = Math.round(Math.min(c.max, Math.max(c.min, prefs[k] + (+d) * c.step)) * 100) / 100;
       commit('[data-step="' + b.dataset.step + '"]');
     });
-    s.querySelector('[data-reset]').onclick = () => { prefs = Object.assign({}, defaults, { theme: prefs.theme, winter1: true, hlOff: prefs.hlOff }); if (isMobile()) prefs.size = 17; commit('[data-reset]'); };
+    s.querySelector('[data-reset]').onclick = () => { prefs = Object.assign({}, defaults, { theme: prefs.theme, winter1: true, hlOff: prefs.hlOff, mode: prefs.mode, fx: prefs.fx }); if (isMobile()) prefs.size = 17; commit('[data-reset]'); };
   };
   const commit = focusSel => {
-    const max = document.documentElement.scrollHeight - innerHeight, pct = max > 0 ? scrollY / max : 0;
+    const wasPg = pgOn(), max = document.documentElement.scrollHeight - innerHeight, pct = wasPg ? pgPct() : (max > 0 ? scrollY / max : 0);
     savePrefs(); applyPrefs(); draw();
-    const m2 = document.documentElement.scrollHeight - innerHeight; window.scrollTo(0, pct * m2);
+    if (pgOn()) { if (!wasPg) window.scrollTo(0, 0); pgLayout(pct); if (!wasPg) { document.body.classList.remove('ui-off'); pgGuide(); } }
+    else { const m2 = document.documentElement.scrollHeight - innerHeight; window.scrollTo(0, pct * m2); if (wasPg) updateProg(); }
     const f = s.querySelector(focusSel); if (f && !f.disabled) f.focus(); else { const c = s.querySelector('[data-close]'); if (c) c.focus(); }
   };
   draw();
