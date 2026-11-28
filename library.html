@@ -1055,6 +1055,29 @@ body[data-theme="night"] .yz .r-meta .r-pt{color:#f4b6cc}
 body.hl-off .body mark.hl{background:none;text-decoration:none;cursor:inherit}
 @media (max-width:767px){.rb-hl{width:36px}}
 
+/* ===== 읽음 거르기 (2026-11-28): 정렬 옆 '안 읽음 · 다 읽음' 체크. 둘 다 켜면 전부, 하나만 켜면 그것만 ===== */
+.fbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.rdf{display:inline-flex;gap:6px}
+.rdf-c{position:relative;height:34px;padding:0 12px 0 8px;display:inline-flex;align-items:center;gap:5px;border:2.3px solid var(--ink,var(--line));border-radius:17px;background:var(--paper,var(--surface));color:var(--ymuted,var(--muted));font:700 15px/1 'DongpaKkeujeogim','Jua',var(--f-ui);white-space:nowrap;user-select:none;-webkit-user-select:none;transition:background .12s}
+.rdf-c input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.rdf-c .bx{width:17px;height:17px;border:2px solid var(--ink,var(--line));border-radius:5px;background:var(--paper,var(--surface));display:grid;place-items:center;color:transparent;flex-shrink:0}
+.rdf-c .bx svg.i{width:12px;height:12px;stroke-width:3.2}
+.rdf-c .ri{display:flex}.rdf-c .ri svg{display:block;height:15px;width:auto}
+.rdf-c .n{font:400 10px/1 'Galmuri9',var(--f-ui);color:var(--ymuted,var(--muted))}
+.rdf-c.on{background:var(--ytab,var(--hover));color:var(--ytext,var(--text))}
+.rdf-c.on .bx{background:var(--red,var(--primary));color:#fff6e6}
+.rdf-c:not(.on) .ri{opacity:.45}
+.rdf-c:hover{filter:brightness(1.03)}
+.rdf-c:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+@media (max-width:767px){
+  .fbar-right{width:100%;justify-content:space-between;gap:6px}
+  .rdf{gap:5px}
+  .rdf-c{height:30px;padding:0 9px 0 6px;font-size:13.5px;gap:4px;border-width:2px}
+  .rdf-c .bx{width:15px;height:15px}
+  .rdf-c .bx svg.i{width:10px;height:10px}
+  .rdf-c .ri svg{height:13px}
+}
+
 /* ===== 페이지 넘김 읽기 (2026-11-23): 본문을 화면 높이로 나눠 쪽마다 옆으로 넘겨요 (리디북스처럼) =====
    왼쪽 30% 누르기 = 이전 쪽 · 오른쪽 30% = 다음 쪽 · 가운데 = 맨 위 막대 숨기기/보이기 · 옆으로 밀기도 됨
    PC 넓은 화면은 두 쪽 펼침. 마지막 쪽 다음은 '끝' 쪽(하트·댓글, 위아래로 스크롤) */
@@ -1221,8 +1244,9 @@ if (!prefs.winter1) {
   savePrefs();
 }
 if (prefs.theme !== 'berry' && prefs.theme !== 'night') prefs.theme = 'berry';
-try { const s = localStorage.getItem('lib-ui'); if (s) { const u = JSON.parse(s); curFolder = u.f || 'all'; sortMode = u.s || 'recent'; } if (['recent','old','unread','mine','avg','long','short'].indexOf(sortMode) < 0) sortMode = 'recent'; } catch(e){}
-function saveUi(){ try{ localStorage.setItem('lib-ui', JSON.stringify({f:curFolder,s:sortMode})); }catch(e){} }
+let readF = { u: true, r: true };        // 읽음 거르기 (2026-11-28): u = 안 읽음(읽는 중 포함), r = 다 읽음
+try { const s = localStorage.getItem('lib-ui'); if (s) { const u = JSON.parse(s); curFolder = u.f || 'all'; sortMode = u.s || 'recent'; if (u.rf) readF = { u: u.rf.u !== false, r: u.rf.r !== false }; } if (['recent','old','mine','avg','long','short'].indexOf(sortMode) < 0) sortMode = 'recent'; if (!readF.u && !readF.r) readF = { u: true, r: true }; } catch(e){}
+function saveUi(){ try{ localStorage.setItem('lib-ui', JSON.stringify({f:curFolder,s:sortMode,rf:readF})); }catch(e){} }
 function savePrefs(){ try{ localStorage.setItem('reader-prefs', JSON.stringify(prefs)); }catch(e){} }
 function FONTS_OK(k){ return ['ridi','serif','batang','nanum','sans'].indexOf(k) >= 0; }
 
@@ -1282,7 +1306,6 @@ function sorted(list){
     a.sort((x,y) => (t(y.id) - t(x.id)) || (y.added - x.added));
   }
   else if (sortMode === 'old') a.sort((x,y) => x.added - y.added);
-  else if (sortMode === 'unread') a.sort((x,y) => (isRead(x.id) - isRead(y.id)) || (x.added - y.added));   // 안 읽은 순 (2026-11-18): 다 안 읽은 작품 먼저, 그 안에서는 올린 순
   else if (sortMode === 'mine') a.sort((x,y) => (myScore(y.id) - myScore(x.id)) || byTitle(x,y));
   else if (sortMode === 'pt') {   // 상대가 최근에 하트 찍은 순 (하트 없는 작품은 뒤로, 최근 올린 순)
     const t = id => { const p = partnerId(); return (p && partnerScore(id) && rateAt[id] && rateAt[id][p]) || 0; };
@@ -1332,10 +1355,16 @@ function bindHearts(root, after){
   });
 }
 const normQ = t => String(t || '').toLowerCase().replace(/\s+/g, '');
-function visibleNovels(){
-  if (searchQ) { const k = normQ(searchQ); return sorted(lib.novels.filter(n => normQ(n.title).includes(k))); }   // 검색은 서재 전체에서
-  return sorted(curFolder === 'all' ? lib.novels : lib.novels.filter(n => n.folderId === curFolder));
+function scopeNovels(){
+  if (searchQ) { const k = normQ(searchQ); return lib.novels.filter(n => normQ(n.title).includes(k)); }   // 검색은 서재 전체에서
+  return curFolder === 'all' ? lib.novels : lib.novels.filter(n => n.folderId === curFolder);
 }
+const readFOn = () => !(readF.u && readF.r);
+const passReadF = n => isRead(n.id) ? readF.r : readF.u;
+// 읽는 중인 작품은 정렬과 상관없이 맨 위로 (2026-11-28). 그 안에서는 고른 정렬 순서 그대로
+const isReading = id => { const p = progress[id] || 0; return p > 0.01 && p < 0.95; };
+const readingFirst = list => list.filter(n => isReading(n.id)).concat(list.filter(n => !isReading(n.id)));
+function visibleNovels(){ return readingFirst(sorted(scopeNovels().filter(passReadF))); }
 function pageList(cur, total, small){
   if (small) { let a = Math.max(1, Math.min(cur - 1, total - 2)); const out = []; for (let i = a; i <= Math.min(total, a + 2); i++) out.push(i); return out; }
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -1868,7 +1897,8 @@ function skeleton(){
 }
 function renderLibrary(){
   setDeco(true);
-  const novels = visibleNovels();
+  const scope = scopeNovels(), novels = readingFirst(sorted(scope.filter(passReadF)));
+  const rdN = scope.filter(n => isRead(n.id)).length, unN = scope.length - rdN;
   const counts = {}; lib.novels.forEach(n => counts[n.folderId] = (counts[n.folderId] || 0) + 1);
   const readCount = lib.novels.filter(n => isRead(n.id)).length;
   const isFolder = curFolder !== 'all';
@@ -1900,22 +1930,26 @@ function renderLibrary(){
 
   h += '<section class="board yz-drawer"><div class="fbar"><div class="fbar-left">';
   if (searchQ) h += '<span class="board-title">「' + esc(searchQ) + '」 검색 결과</span><span class="fbar-n">' + novels.length + '편</span><button class="btn text" id="clearSearch">검색 지우기</button>';
-  else if (!cf) h += '<span class="board-title">모든 작품</span><span class="fbar-n">' + lib.novels.length + '편</span>';
+  else if (!cf) h += '<span class="board-title">모든 작품</span><span class="fbar-n">' + (readFOn() ? novels.length : lib.novels.length) + '편</span>';
   else {
-    h += '<span class="fbar-name">' + esc(cf.name) + '</span><span class="fbar-n">' + (counts[cf.id] || 0) + '편</span>';
+    h += '<span class="fbar-name">' + esc(cf.name) + '</span><span class="fbar-n">' + (readFOn() ? novels.length : (counts[cf.id] || 0)) + '편</span>';
     if (cf.private) h += '<span class="fbar-priv">' + ic('lock','sm') + '나만 보는 폴더</span>';
     if (isOwner) h += '<button class="btn" id="folderMenu" aria-haspopup="menu">폴더 설정' + ic('down','sm') + '</button>';
   }
-  h += '</div><label class="sort"><span class="sr">정렬</span><select id="sortSel">' +
-       [['recent','최근 하트순'],['old','올린 순'],['unread','안 읽은 순'],['mine','내 하트순'],['avg','평균 하트순'],['long','글자 많은 순'],['short','글자 적은 순']].map(o => '<option value="' + o[0] + '"' + (sortMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
-       '</select>' + ic('down','sm') + '</label></div>';
+  h += '</div><div class="fbar-right"><div class="rdf" role="group" aria-label="읽음으로 거르기">' +
+       [['u','안 읽음',unN,MILK_SM],['r','다 읽음',rdN,MAYO_SM]].map(o => '<label class="rdf-c' + (readF[o[0]] ? ' on' : '') + '"><input type="checkbox" data-rf="' + o[0] + '"' + (readF[o[0]] ? ' checked' : '') + '><span class="bx" aria-hidden="true">' + ic('check') + '</span><span class="ri ' + o[0] + '" aria-hidden="true">' + o[3] + '</span>' + o[1] + ' <span class="n">' + o[2] + '</span></label>').join('') +
+       '</div><label class="sort"><span class="sr">정렬</span><select id="sortSel">' +
+       [['recent','최근 하트순'],['old','올린 순'],['mine','내 하트순'],['avg','평균 하트순'],['long','글자 많은 순'],['short','글자 적은 순']].map(o => '<option value="' + o[0] + '"' + (sortMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+       '</select>' + ic('down','sm') + '</label></div></div>';
 
   if (!ready) h += skeleton();
   else if (loadFailed && !lib.novels.length) {
     h += '<div class="list"><div class="state">' + pair('bare') + '<b>서재를 불러오지 못했어요.</b><p>인터넷 연결을 확인해 주세요.</p><button class="btn" id="retryBtn">다시 시도</button></div></div>';
   } else {
     if (loadFailed) h += '<div class="notice">최신 내용을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</div>';
-    if (!novels.length) {
+    if (!novels.length && scope.length && readFOn()) {
+      h += '<div class="list"><div class="state">' + pair('bare') + '<b>' + (readF.u ? '안 읽은 작품이 없어요' : '다 읽은 작품이 없어요') + '</b><p>' + (readF.u ? '전부 다 읽었다! 대단하다고?' : '끝까지 읽으면 여기에 모여요') + '</p><button class="btn" id="rfAll">모두 보기</button></div></div>';
+    } else if (!novels.length) {
       h += '<div class="list"><div class="state">' + pair('bare') + (searchQ
         ? '<b>찾는 작품이 없어요</b><p>제목의 다른 글자로 찾아봐 주셔!</p>'
         : isOwner
@@ -1966,6 +2000,13 @@ function renderLibrary(){
   };
   on('#clearSearch', () => { searchQ = ''; curPage = 1; render(); });
   on('#addFolder', async () => { const id = await createFolder(); if (id) { curFolder = id; searchQ = ''; curPage = 1; saveUi(); render(); } });
+  $app.querySelectorAll('[data-rf]').forEach(c => c.onchange = () => {
+    const k = c.dataset.rf, o = k === 'u' ? 'r' : 'u';
+    if (!c.checked && !readF[o]) { c.checked = true; toast('하나는 골라 주셔!'); return; }   // 둘 다 끄면 아무것도 안 보이니까
+    readF[k] = c.checked; curPage = 1; saveUi(); render();
+    const nc = $app.querySelector('[data-rf="' + k + '"]'); if (nc) nc.focus({ preventScroll: true });
+  });
+  on('#rfAll', () => { readF = { u: true, r: true }; curPage = 1; saveUi(); render(); });
   $app.querySelector('#sortSel').onchange = e => { sortMode = e.target.value; curPage = 1; saveUi(); render(); };
   on('#folderMenu', e => folderMenu(e.currentTarget));
   const afterRate = id => {
