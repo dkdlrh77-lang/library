@@ -18,6 +18,7 @@
 /* =========================================================
    게부장 타임 — 속닥속닥 (1:1 대화방)  2026-12-02
    무채색 · 낮/밤 · 말풍선/타래 · 글꼴 8종
+   2026-12-08 대화창에 날짜·시간 숨김 → 말을 꾹 누르면 메뉴 맨 위에 표시
    ========================================================= */
 :root{--ui:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;--chat-font:var(--ui);--chat-size:15.5px;--chat-lh:1.65;--app-h:100dvh;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 body{--bg:#fff;--bg2:#f6f6f6;--fg:#111;--sub:#6b6b6b;--line:#e6e6e6;--line2:#d6d6d6;--seg:#f2f2f2;--segOn:#fff;--mine:#1c1c1c;--mineFg:#fff;--theirs:#f1f1f1;--act:#666;--actMine:#bdbdbd;--qbar:#c4c4c4;--qbarMine:#6a6a6a;--qMine:#c9c9c9;--avMe:#1c1c1c;--avMeFg:#fff;--avYou:#d9d9d9;--avYouFg:#333;--input:#fafafa;--btn:#111;--btnFg:#fff;--sel:#ececec;--hl:rgba(0,0,0,.08);--danger:#b3261e;--shadow:0 8px 28px rgba(0,0,0,.14)}
@@ -257,6 +258,8 @@ body.dark .tg input:checked + .sw::after{background:#141414}
 .menu button:hover,.menu button:focus-visible{background:var(--hl);outline:none}
 .menu button.danger{color:var(--danger)}
 .menu button.danger svg{color:var(--danger)}
+.menu .when{padding:8px 12px 0;font:400 12px/1.4 var(--ui);color:var(--sub)}
+.menu .when.solo{padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .menu .pv{padding:8px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px;font-family:var(--chat-font);font-size:13.5px;line-height:1.5;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
 @media (max-width:959px){.menu{left:8px!important;right:8px;bottom:calc(8px + var(--sb));top:auto!important;border-radius:16px;padding:8px}.menu button{height:50px;font-size:16px}}
 .dlg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:16px;overflow-y:auto}
@@ -616,7 +619,6 @@ function renderMsgs(){
   let prevDay = '';
   msgs.forEach((m, i) => {
     const dk = dayKey(m.created_at);
-    if (dk !== prevDay) { h += '<div class="day"><span>' + dayLabel(m.created_at) + '</span></div>'; prevDay = dk; }
     const p = msgs[i - 1], n = msgs[i + 1];
     const mine = m.user_id === me.id;
     const start = !p || p.user_id !== m.user_id || dayKey(p.created_at) !== dk || Date.parse(m.created_at) - Date.parse(p.created_at) > 3 * 6e4;
@@ -626,10 +628,10 @@ function renderMsgs(){
     const pending = m._pending ? ' style="opacity:.55"' : '';
     if (thread) {
       h += '<article class="t-post" data-m="' + m.id + '"' + pending + '><div class="t-rail">' + avHTML(cur, m.user_id) + '<i></i></div><div class="t-main">' +
-        '<div class="t-head"><b>' + esc(charOf(cur, m.user_id)) + '</b><span>' + timeLabel(m.created_at) + (ed ? ' · ' + ed : '') + '</span>' + mk + '<button type="button" class="mbtn" data-menu="' + m.id + '" aria-label="메뉴">' + I.dots + '</button></div>' +
+        '<div class="t-head"><b>' + esc(charOf(cur, m.user_id)) + '</b>' + (ed ? '<span>' + ed + '</span>' : '') + mk + '<button type="button" class="mbtn" data-menu="' + m.id + '" aria-label="메뉴">' + I.dots + '</button></div>' +
         quoteHTML(m) + '<div class="t-body body">' + bodyHTML(m.body) + '</div></div></article>';
     } else {
-      const meta = (endT || mk || ed) ? '<span class="b-meta">' + mk + (ed ? '<span>' + ed + '</span>' : '') + (endT ? '<span>' + timeLabel(m.created_at) + '</span>' : '') + '</span>' : '';
+      const meta = (mk || ed) ? '<span class="b-meta">' + mk + (ed ? '<span>' + ed + '</span>' : '') + '</span>' : '';
       h += '<div class="b-row' + (mine ? ' mine' : '') + (start ? ' start' : '') + '" data-m="' + m.id + '"' + pending + '>' +
         (mine ? '' : avHTML(cur, m.user_id, start ? '' : 'sp')) +
         '<div class="b-col">' + (!mine && start ? '<span class="b-name">' + esc(charOf(cur, m.user_id)) + '</span>' : '') +
@@ -677,7 +679,8 @@ function openMenu(id, x, y){
   const mine = m.user_id === me.id, marked = marks.has(id);
   const ov = document.createElement('div'); ov.className = 'ov';
   const el = document.createElement('div'); el.className = 'menu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', '말 메뉴');
-  let h = isPC() ? '' : '<div class="pv">' + bodyHTML(m.body.slice(0, 300)) + '</div>';
+  let h = '<div class="when' + (isPC() ? ' solo' : '') + '">' + dayLabel(m.created_at) + ' · ' + timeLabel(m.created_at) + '</div>';
+  if (!isPC()) h += '<div class="pv">' + bodyHTML(m.body.slice(0, 300)) + '</div>';
   if (mine) h += '<button role="menuitem" data-a="edit">' + I.edit + '수정하기</button>';
   h += '<button role="menuitem" data-a="reply">' + I.reply + '답장 · 인용하기</button>';
   h += '<button role="menuitem" data-a="mark">' + I.mark + (marked ? '책갈피 빼기' : '책갈피 꽂기') + '</button>';
