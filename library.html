@@ -2287,15 +2287,32 @@ function pgLayout(pct){
   track.style.columnCount = two ? 2 : 1; track.style.columnGap = gap + 'px';
   pg.step = inner + gap;
   track.classList.remove('anim'); track.style.transform = 'none';
-  const t = track.getBoundingClientRect(), e = sent.getBoundingClientRect();
-  pg.B = Math.max(1, Math.floor((e.left - t.left + 1) / pg.step) + 1);
+  pg.gap = gap;
+  pg.B = pgCount();
   const r = document.getElementById('pgR'); if (r) r.style.right = (side + 8) + 'px';
   const l = document.getElementById('pgL'); if (l) l.style.left = '8px';
   pgGo(pct >= 0.999 ? pg.B : Math.min(pg.B - 1, Math.round(pct * pg.B)), false, true);
 }
+// 본문이 몇 쪽인지 세요 (2026-12-11): 끝 표시 위치 + 실제로 넘친 단 너비 중 큰 쪽.
+// 둘 다 밀기(transform)와 상관없이 잴 수 있어서 넘기는 도중에도 다시 셀 수 있어요
+function pgCount(){
+  const track = document.getElementById('pgTrack'), sent = document.getElementById('pgSent');
+  if (!track || !sent || !pg.step) return pg.B || 1;
+  const t = track.getBoundingClientRect(), e = sent.getBoundingClientRect();
+  const a = Math.floor((e.left - t.left + 1) / pg.step) + 1;
+  const b = Math.ceil((track.scrollWidth + (pg.gap || 0) - 2) / pg.step);
+  return Math.max(1, a, b);
+}
+// 글꼴 조각이 늦게 받아지거나 형광펜을 다시 칠해서 쪽 수가 바뀌었으면 다시 나눠요
+function pgRecheck(){
+  if (view !== 'reader' || !pgOn() || !pg.step) return;
+  if (pgCount() !== pg.B) pgLayout(pgPct());
+}
 function pgGo(n, anim, quiet){
   const track = document.getElementById('pgTrack'); if (!track || !pgOn()) return;
   const was = pg.page;
+  // 끝 쪽(하트·댓글)으로 넘어가기 직전에 쪽 수를 한 번 더 세요 — 마지막 장을 건너뛰지 않게
+  if (n >= pg.B && was < pg.B) { const b = pgCount(); if (b > pg.B) pg.B = b; }
   pg.page = Math.max(0, Math.min(pg.B, n));
   const atEnd = pg.page >= pg.B;
   track.classList.toggle('anim', !!anim && prefs.fx !== 'none');
@@ -2368,7 +2385,9 @@ document.addEventListener('keydown', e => {
   if (['ArrowRight','PageDown',' '].indexOf(e.key) >= 0) { e.preventDefault(); pgGo(pg.page + 1, true); }
   else if (['ArrowLeft','PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); pgGo(pg.page - 1, true); }
 });
-let pgRs = null;
+let pgRs = null, pgFr = null;
+// 한글 웹글꼴은 글자 조각을 나중에 받아요. 받아질 때마다 쪽 수를 확인해요 (2026-12-11)
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { clearTimeout(pgFr); pgFr = setTimeout(pgRecheck, 120); });
 window.addEventListener('resize', () => { if (view !== 'reader' || !pgOn()) return; clearTimeout(pgRs); const p = pgPct(); pgRs = setTimeout(() => pgLayout(p), 150); });
 
 /* ---------- comments ---------- */
@@ -2511,7 +2530,7 @@ function drawPreview(n){
   p.querySelector('[data-cx]').onclick = () => { p._focus = true; closePreview(); };
   p.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { cpvTab = b.dataset.t; drawPreview(n); if (cpvTab === 'c' && cmtState === 'ok') { markSeen(n.id); updateCmBtn(n); } });
   const ge = p.querySelector('[data-goend]');
-  if (ge) ge.onclick = () => { closePreview(); if (pgOn()) { pgGo(pg.B, true); setTimeout(() => { const t = document.querySelector('#cmts textarea'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }, 380); return; } const c = document.getElementById('cmts'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => { const t = c.querySelector('textarea'); if (t) t.focus({ preventScroll: true }); }, 500); } };
+  if (ge) ge.onclick = () => { closePreview(); if (pgOn()) { pgGo(Infinity, true); setTimeout(() => { const t = document.querySelector('#cmts textarea'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); } }, 380); return; } const c = document.getElementById('cmts'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => { const t = c.querySelector('textarea'); if (t) t.focus({ preventScroll: true }); }, 500); } };
   p.querySelectorAll('[data-hgo]').forEach(b => b.onclick = () => {
     const m = document.querySelector('.body mark[data-hl~="' + b.dataset.hgo + '"]'); if (!m) return;
     if (isMobile()) closePreview();
@@ -2549,7 +2568,7 @@ function bodyEl(){ return document.querySelector('#bodyHost .body'); }
 function paintHighlights(n){
   const host = document.getElementById('bodyHost'); if (!host || hlText == null || readerId !== n.id) return;
   host.innerHTML = renderBody(n, hlText);
-  const body = bodyEl(); if (!body || !hlList.length) return;
+  const body = bodyEl(); if (!body || !hlList.length) { pgRecheck(); return; }
   const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), nodes = [];
   let pos = 0;
   while (walker.nextNode()) { const t = walker.currentNode; nodes.push([t, pos]); pos += t.nodeValue.length; }
@@ -2569,6 +2588,7 @@ function paintHighlights(n){
     }
     t.parentNode.replaceChild(frag, t);
   });
+  pgRecheck();
 }
 // 고른 글자의 위치 (본문 처음부터 몇 번째 글자인지)
 function selInBody(){
