@@ -853,6 +853,7 @@ body[data-theme="night"] .yz-stamp2{color:#f4b6cc;border-color:#f4b6cc}
 .yz-pager .pg.on{background:var(--red);color:#fff6e6;text-shadow:1px 1px 0 var(--ink);cursor:default}
 .yz-pager .pg:disabled{opacity:.4;box-shadow:none;cursor:default}
 .yz-pager .pg.nav{padding:0 14px}
+.yz-pager .pg.edge{background:var(--ytab)}
 .yz-pager .pg.dots{border:none;box-shadow:none;background:none;min-width:18px;padding:0;display:inline-grid;place-items:center}
 /* 검색창 */
 .yz-search{display:flex;align-items:center;gap:10px;width:min(460px,100%);margin:28px auto 0;height:48px;padding:0 7px 0 18px;border:2.6px solid var(--ink);border-radius:24px;background:var(--paper);box-shadow:4px 4px 0 var(--ysh)}
@@ -909,6 +910,7 @@ body[data-theme="night"] .yz-stamp2{color:#f4b6cc;border-color:#f4b6cc}
  .yz-pager{gap:4px;margin-top:18px}
  .yz-pager .pg{min-width:32px;height:32px;font-size:13px;padding:0 7px;box-shadow:2px 2px 0 var(--ysh)}
  .yz-pager .pg.nav{padding:0 9px}
+ .yz-pager .pg .lb{display:none}
  .yz-search{height:44px;margin-top:22px;padding-left:14px}
  .yz-search input{font-size:16px}
  .yz-search .go{height:31px;font-size:13px;padding:0 12px}
@@ -1958,12 +1960,15 @@ function renderLibrary(){
     } else {
       h += '<div class="list">' + shown.map(rowHTML).join('') + '</div>';
       if (pages > 1) {
-        h += '<nav class="yz-pager" aria-label="페이지"><button class="pg nav" data-pg="' + (curPage - 1) + '"' + (curPage <= 1 ? ' disabled' : '') + '>‹ 이전</button>';
+        // 처음 · 끝 페이지로 바로 가기 (2026-12-11)
+        h += '<nav class="yz-pager" aria-label="페이지"><button class="pg nav edge" data-pg="1"' + (curPage <= 1 ? ' disabled' : '') + ' aria-label="처음 페이지로">« 처음</button>' +
+             '<button class="pg nav" data-pg="' + (curPage - 1) + '"' + (curPage <= 1 ? ' disabled' : '') + ' aria-label="이전 페이지">‹<span class="lb"> 이전</span></button>';
         pageList(curPage, pages, isMobile()).forEach(x => {
           h += x === '…' ? '<span class="pg dots" aria-hidden="true">…</span>'
                          : '<button class="pg' + (x === curPage ? ' on' : '') + '" data-pg="' + x + '"' + (x === curPage ? ' aria-current="page"' : '') + ' aria-label="' + x + '페이지">' + x + '</button>';
         });
-        h += '<button class="pg nav" data-pg="' + (curPage + 1) + '"' + (curPage >= pages ? ' disabled' : '') + '>다음 ›</button></nav>';
+        h += '<button class="pg nav" data-pg="' + (curPage + 1) + '"' + (curPage >= pages ? ' disabled' : '') + ' aria-label="다음 페이지"><span class="lb">다음 </span>›</button>' +
+             '<button class="pg nav edge" data-pg="' + pages + '"' + (curPage >= pages ? ' disabled' : '') + ' aria-label="끝 페이지로 (' + pages + '페이지)">끝 »</button></nav>';
       }
     }
   }
