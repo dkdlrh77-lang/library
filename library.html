@@ -1247,7 +1247,7 @@ if (!prefs.winter1) {
 }
 if (prefs.theme !== 'berry' && prefs.theme !== 'night') prefs.theme = 'berry';
 let readF = { u: true, r: true };        // 읽음 거르기 (2026-11-28): u = 안 읽음(읽는 중 포함), r = 다 읽음
-try { const s = localStorage.getItem('lib-ui'); if (s) { const u = JSON.parse(s); curFolder = u.f || 'all'; sortMode = u.s || 'recent'; if (u.rf) readF = { u: u.rf.u !== false, r: u.rf.r !== false }; } if (['recent','old','mine','avg','long','short'].indexOf(sortMode) < 0) sortMode = 'recent'; if (!readF.u && !readF.r) readF = { u: true, r: true }; } catch(e){}
+try { const s = localStorage.getItem('lib-ui'); if (s) { const u = JSON.parse(s); curFolder = u.f || 'all'; sortMode = u.s || 'recent'; if (u.rf) readF = { u: u.rf.u !== false, r: u.rf.r !== false }; } if (['recent','new','old','mine','avg','long','short'].indexOf(sortMode) < 0) sortMode = 'recent'; if (!readF.u && !readF.r) readF = { u: true, r: true }; } catch(e){}
 function saveUi(){ try{ localStorage.setItem('lib-ui', JSON.stringify({f:curFolder,s:sortMode,rf:readF})); }catch(e){} }
 function savePrefs(){ try{ localStorage.setItem('reader-prefs', JSON.stringify(prefs)); }catch(e){} }
 function FONTS_OK(k){ return ['ridi','serif','batang','nanum','sans'].indexOf(k) >= 0; }
@@ -1307,6 +1307,7 @@ function sorted(list){
     const t = id => { const r = rateAt[id], s = ratings[id]; if (!r || !s) return 0; return Math.max(0, ...Object.keys(s).map(u => r[u] || 0)); };
     a.sort((x,y) => (t(y.id) - t(x.id)) || (y.added - x.added));
   }
+  else if (sortMode === 'new') a.sort((x,y) => y.added - x.added);   // 최근 올린 순 (2026-12-13)
   else if (sortMode === 'old') a.sort((x,y) => x.added - y.added);
   else if (sortMode === 'mine') a.sort((x,y) => (myScore(y.id) - myScore(x.id)) || byTitle(x,y));
   else if (sortMode === 'pt') {   // 상대가 최근에 하트 찍은 순 (하트 없는 작품은 뒤로, 최근 올린 순)
@@ -1941,7 +1942,7 @@ function renderLibrary(){
   h += '</div><div class="fbar-right"><div class="rdf" role="group" aria-label="읽음으로 거르기">' +
        [['u','안 읽음',unN,MILK_SM],['r','다 읽음',rdN,MAYO_SM]].map(o => '<label class="rdf-c' + (readF[o[0]] ? ' on' : '') + '"><input type="checkbox" data-rf="' + o[0] + '"' + (readF[o[0]] ? ' checked' : '') + '><span class="bx" aria-hidden="true">' + ic('check') + '</span><span class="ri ' + o[0] + '" aria-hidden="true">' + o[3] + '</span>' + o[1] + ' <span class="n">' + o[2] + '</span></label>').join('') +
        '</div><label class="sort"><span class="sr">정렬</span><select id="sortSel">' +
-       [['recent','최근 하트순'],['old','올린 순'],['mine','내 하트순'],['avg','평균 하트순'],['long','글자 많은 순'],['short','글자 적은 순']].map(o => '<option value="' + o[0] + '"' + (sortMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+       [['recent','최근 하트순'],['new','최근 올린 순'],['old','처음 올린 순'],['mine','내 하트순'],['avg','평균 하트순'],['long','글자 많은 순'],['short','글자 적은 순']].map(o => '<option value="' + o[0] + '"' + (sortMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
        '</select>' + ic('down','sm') + '</label></div></div>';
 
   if (!ready) h += skeleton();
