@@ -1126,6 +1126,40 @@ body.pgmode.pg-at-end .pg-foot{display:none}
   body.pgmode .body{margin-top:26px}
   body.pgmode .pg-foot{bottom:calc(10px + var(--safe-b))}
 }
+
+/* ===== 본문 검색 (2026-12-13): 검색 결과에 찾은 곳 한 줄 + 읽는 화면에서 찾은 곳 넘겨 보기 ===== */
+.r-hit{display:block;width:100%;margin-top:7px;padding:6px 10px;border:1.8px dashed rgba(25,21,19,.28);border-radius:6px;background:var(--paper2,var(--hover));color:var(--ytext,var(--text));text-align:left;font:400 13.5px/1.6 var(--rfont);word-break:keep-all;overflow-wrap:anywhere}
+body[data-theme="night"] .r-hit{border-color:rgba(255,255,255,.18)}
+.r-hit:hover{border-style:solid}
+.r-hit .hc{display:inline-block;margin-right:7px;padding:1px 7px;border-radius:9px;background:var(--red,var(--primary));color:#fff6e6;font:400 10px/1.5 'Galmuri9',var(--f-ui);vertical-align:1px;white-space:nowrap}
+.r-hit .hx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.r-hit.wait{color:var(--ymuted,var(--muted));font:400 10px/1.6 'Galmuri9',var(--f-ui)}
+mark.sq{background:none;color:var(--red,#c8463a);font-weight:700;box-shadow:inset 0 -.42em 0 rgba(200,70,58,.18)}
+body[data-theme="night"] mark.sq{color:#f4b6cc;box-shadow:inset 0 -.42em 0 rgba(244,182,204,.22)}
+.yz-sby{display:flex;justify-content:center;gap:6px;margin:28px auto 0}
+.yz-sby+.yz-search{margin-top:10px}
+.yz-sby button{height:32px;padding:0 14px;border:2.3px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ymuted);font:700 15px/1 'DongpaKkeujeogim','Jua',var(--f-ui);box-shadow:2px 2px 0 var(--ysh);transition:transform .1s}
+.yz-sby button.on{background:var(--red);color:#fff6e6;text-shadow:1px 1px 0 var(--ink);cursor:default}
+.yz-sby button:not(.on):hover{transform:translateY(-1px);color:var(--ytext)}
+@media (max-width:767px){.yz-sby{margin-top:22px}.yz-sby button{height:30px;font-size:14px;padding:0 12px}}
+.s-wait{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font:400 11px/1 'Galmuri9',var(--f-ui);color:var(--ymuted,var(--muted))}
+.s-wait i{width:8px;height:8px;border-radius:50%;background:var(--red,var(--primary));animation:twinkle 1s ease-in-out infinite}
+/* 읽는 화면: 찾은 곳 */
+mark.sf{color:inherit;background:none;border-radius:2px;box-shadow:inset 0 -.5em 0 rgba(200,70,58,.22);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.sf.cur{background:rgba(200,70,58,.2);outline:2px solid #c8463a;outline-offset:1px}
+body[data-theme="night"] mark.sf{box-shadow:inset 0 -.5em 0 rgba(244,182,204,.25)}
+body[data-theme="night"] mark.sf.cur{background:rgba(244,182,204,.22);outline-color:#f4b6cc}
+.sfbar{position:fixed;left:50%;bottom:calc(18px + var(--safe-b));z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:2px;max-width:calc(100vw - 24px);height:44px;padding:0 4px 0 14px;border:2.4px solid #191513;border-radius:22px;background:#fffdfc;color:#3a2329;box-shadow:3px 3px 0 #191513;animation:fadeup .16s ease-out}
+body[data-theme="night"] .sfbar{background:#272833;color:#e4dfd2;border-color:#c9a75a;box-shadow:3px 3px 0 #000}
+body.pgmode .sfbar{bottom:calc(36px + var(--safe-b))}
+body.pgmode.pg-at-end .sfbar{display:none}
+body.cpv-open .sfbar{display:none}
+.sfbar .sq2{min-width:0;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 18px/1 'OwnglyphParkDaHyun','Jua',var(--f-ui)}
+.sfbar .cnt{margin:0 6px 0 8px;font:400 11px/1 'Galmuri9',var(--f-ui);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sfbar button{width:36px;height:36px;border:0;border-radius:18px;background:none;color:inherit;display:inline-grid;place-items:center;font-size:20px;line-height:1}
+.sfbar button:hover:not(:disabled){background:rgba(128,128,128,.15)}
+.sfbar button:disabled{opacity:.35}
+.sfbar .x svg.i{width:16px;height:16px}
 </style>
 </head>
 <body data-theme="berry">
@@ -1231,7 +1265,7 @@ let progress = {}, ratings = {}, members = {}, rateAt = {}, ptRead = {}, ptHl = 
 let cmtMeta = {}, cmtSeen = {}, cmtOK = true;   // novelId -> [{user_id, created_at}] / novelId -> seen time
 const textCache = {};
 let curFolder = 'all', sortMode = 'recent', view = 'library', readerId = null;
-let curPage = 1, searchQ = '';            // 한 페이지 5편 + 제목 검색
+let curPage = 1, searchQ = '', searchBy = 't';   // searchBy: 't' 제목 / 'b' 본문 (2026-12-13)            // 한 페이지 5편 + 제목 검색
 const PAGE = 5;
 
 const isMobile = () => matchMedia('(max-width:767px)').matches;
@@ -1247,8 +1281,8 @@ if (!prefs.winter1) {
 }
 if (prefs.theme !== 'berry' && prefs.theme !== 'night') prefs.theme = 'berry';
 let readF = { u: true, r: true };        // 읽음 거르기 (2026-11-28): u = 안 읽음(읽는 중 포함), r = 다 읽음
-try { const s = localStorage.getItem('lib-ui'); if (s) { const u = JSON.parse(s); curFolder = u.f || 'all'; sortMode = u.s || 'recent'; if (u.rf) readF = { u: u.rf.u !== false, r: u.rf.r !== false }; } if (['recent','new','old','mine','avg','long','short'].indexOf(sortMode) < 0) sortMode = 'recent'; if (!readF.u && !readF.r) readF = { u: true, r: true }; } catch(e){}
-function saveUi(){ try{ localStorage.setItem('lib-ui', JSON.stringify({f:curFolder,s:sortMode,rf:readF})); }catch(e){} }
+try { const s = localStorage.getItem('lib-ui'); if (s) { const u = JSON.parse(s); curFolder = u.f || 'all'; sortMode = u.s || 'recent'; if (u.rf) readF = { u: u.rf.u !== false, r: u.rf.r !== false }; if (u.sb === 'b') searchBy = 'b'; } if (['recent','new','old','mine','avg','long','short'].indexOf(sortMode) < 0) sortMode = 'recent'; if (!readF.u && !readF.r) readF = { u: true, r: true }; } catch(e){}
+function saveUi(){ try{ localStorage.setItem('lib-ui', JSON.stringify({f:curFolder,s:sortMode,rf:readF,sb:searchBy})); }catch(e){} }
 function savePrefs(){ try{ localStorage.setItem('reader-prefs', JSON.stringify(prefs)); }catch(e){} }
 function FONTS_OK(k){ return ['ridi','serif','batang','nanum','sans'].indexOf(k) >= 0; }
 
@@ -1358,10 +1392,66 @@ function bindHearts(root, after){
   });
 }
 const normQ = t => String(t || '').toLowerCase().replace(/\s+/g, '');
+/* ---------- 본문 검색 (2026-12-13) ----------
+   제목은 지금처럼 띄어쓰기 무시하고 찾고, 본문은 Supabase에서 글자 그대로(대소문자 무시) 찾아요.
+   비공개 폴더는 볼 수 있는 사람 것만 찾아져요. 찾은 곳 한 줄은 지금 페이지 5편만 불러와서 만들어요 */
+const titleHit = n => !!searchQ && searchBy === 't' && normQ(n.title).includes(normQ(searchQ));
+const bodyQ = t => String(t || '').replace(/\s+/g, ' ').trim();
+let bodyS = { q: '', ids: null, state: 'idle', snip: {} };
+const bodyHit = n => !!searchQ && searchBy === 'b' && bodyS.q === bodyQ(searchQ) && !!bodyS.ids && bodyS.ids.has(n.id);
+const likeEsc = s => s.replace(/[\\%_]/g, c => '\\' + c);
+async function runBodySearch(raw){
+  const k = bodyQ(raw);
+  if (!k) return;
+  bodyS = { q: k, ids: null, state: 'loading', snip: {} };
+  let ids = null, st = 'ok';
+  try { ids = new Set((await q(sb.from('novels').select('id').ilike('content', '%' + likeEsc(k) + '%'))).map(r => r.id)); }
+  catch(e) { st = 'fail'; }
+  if (bodyS.q !== k) return;   // 그 사이에 다른 말로 찾았으면 버려요
+  bodyS.ids = ids; bodyS.state = st;
+  if (view === 'library' && bodyQ(searchQ) === k && !layerOpen()) render();
+}
+// 찾은 곳 앞뒤 글자 + 몇 곳인지
+function makeSnip(text, k){
+  const low = text.toLowerCase(), kl = k.toLowerCase();
+  let at = low.indexOf(kl), cnt = 0;
+  for (let i = at; i >= 0 && cnt < 999; i = low.indexOf(kl, i + kl.length)) cnt++;
+  if (at < 0) return { n: 0, html: '' };
+  const B = 14, A = 44, a = Math.max(0, at - B), b = Math.min(text.length, at + k.length + A);
+  const clean = s => s.replace(/\s+/g, ' ');
+  return { n: cnt, html: (a > 0 ? '…' + esc(clean(text.slice(a, at)).replace(/^\S{1,3} /, '')) : esc(clean(text.slice(a, at)))) + '<mark class="sq">' + esc(clean(text.slice(at, at + k.length))) + '</mark>' + esc(clean(text.slice(at + k.length, b))) + (b < text.length ? '…' : '') };
+}
+function hitHTML(n){
+  const s = bodyS.snip[n.id];
+  if (!s) return '<button class="r-hit wait" data-hit="' + n.id + '">본문에서 찾은 곳을 불러오는 중…</button>';
+  return '<button class="r-hit" data-hit="' + n.id + '" aria-label="「' + esc(n.title) + '」 본문 ' + s.n + '곳 — 눌러서 찾은 곳으로"><span class="hx"><span class="hc">본문 ' + (s.n || '?') + '곳</span>' + (s.html || '본문에서 찾았어요') + '</span></button>';
+}
+async function fillSnips(list){
+  const k = bodyS.q, need = list.filter(n => bodyHit(n) && !bodyS.snip[n.id]);
+  if (!need.length) return;
+  const miss = need.filter(n => textCache[n.id] == null).map(n => n.id);
+  if (miss.length) {
+    try { (await q(sb.from('novels').select('id,content').in('id', miss))).forEach(r => textCache[r.id] = r.content || ''); }
+    catch(e) { return; }
+  }
+  if (bodyS.q !== k) return;
+  need.forEach(n => {
+    bodyS.snip[n.id] = makeSnip(textCache[n.id] || '', k);
+    const el = $app.querySelector('.r-hit[data-hit="' + n.id + '"]');
+    if (el && view === 'library') { el.outerHTML = hitHTML(n); bindHit(n.id); }
+  });
+}
+const SBY_PH = { t: '찾는 작품 제목을 입력해 주셔!', b: '본문에 나온 글자를 입력해 주셔!' };
+let findReq = null;   // 검색 결과에서 열면 읽는 화면에서 찾은 곳으로 데려가요
+function bindHit(id){
+  const el = $app.querySelector('.r-hit[data-hit="' + id + '"]');
+  if (el) el.onclick = () => { findReq = { id, q: bodyS.q }; openNovel(id); };
+}
 function scopeNovels(){
-  if (searchQ) { const k = normQ(searchQ); return lib.novels.filter(n => normQ(n.title).includes(k)); }   // 검색은 서재 전체에서
+  if (searchQ) return lib.novels.filter(searchBy === 'b' ? bodyHit : titleHit);   // 검색은 서재 전체에서 (제목 또는 본문)
   return curFolder === 'all' ? lib.novels : lib.novels.filter(n => n.folderId === curFolder);
 }
+
 const readFOn = () => !(readF.u && readF.r);
 const passReadF = n => isRead(n.id) ? readF.r : readF.u;
 // 읽는 중인 작품은 정렬과 상관없이 맨 위로 (2026-11-28). 그 안에서는 고른 정렬 순서 그대로
@@ -1888,7 +1978,7 @@ function rowHTML(n){
   else if (rd) status = '<span class="yz-stamp">다<br>읽음</span><span class="sr">읽음</span>';
   else if (p > 0.01) status = '읽는 중 ' + Math.round(p*100) + '%<span class="prog"><i style="width:' + Math.round(p*100) + '%"></i></span>';
   return '<div class="row' + (rd ? ' read' : '') + '" data-n="' + n.id + '">' +
-    '<div class="r-main"><span class="r-ico' + (rd ? ' mayo' : '') + '" aria-hidden="true">' + (rd ? MAYO_SM : MILK_SM) + '</span><div class="r-txt"><a class="r-title" href="#r-' + n.id + '">' + esc(n.title) + '</a><div class="r-meta">' + meta + '</div></div></div>' +
+    '<div class="r-main"><span class="r-ico' + (rd ? ' mayo' : '') + '" aria-hidden="true">' + (rd ? MAYO_SM : MILK_SM) + '</span><div class="r-txt"><a class="r-title" href="#r-' + n.id + '">' + esc(n.title) + '</a><div class="r-meta">' + meta + '</div>' + (bodyHit(n) ? hitHTML(n) : '') + '</div></div>' +
     '<div class="r-status">' + status + '</div>' +
     '<div class="r-rates">' + ratesBlock(n.id) + '</div>' +
     '<button class="icon-btn r-more" data-menu="' + n.id + '" aria-haspopup="menu" aria-label="「' + esc(n.title) + '」 메뉴">' + ic('more') + '</button></div>';
@@ -1932,7 +2022,9 @@ function renderLibrary(){
   h += '</nav>' + (isOwner ? '<button class="yz-up" data-up><span>파일 올리기</span></button>' : '') + '</div>';
 
   h += '<section class="board yz-drawer"><div class="fbar"><div class="fbar-left">';
-  if (searchQ) h += '<span class="board-title">「' + esc(searchQ) + '」 검색 결과</span><span class="fbar-n">' + novels.length + '편</span><button class="btn text" id="clearSearch">검색 지우기</button>';
+  if (searchQ) {
+    h += '<span class="board-title">「' + esc(searchQ) + '」 ' + (searchBy === 'b' ? '본문' : '제목') + ' 검색 결과</span><span class="fbar-n">' + (searchBy === 'b' && bodyS.state === 'loading' ? '' : novels.length + '편') + '</span><button class="btn text" id="clearSearch">검색 지우기</button>';
+  }
   else if (!cf) h += '<span class="board-title">모든 작품</span><span class="fbar-n">' + (readFOn() ? novels.length : lib.novels.length) + '편</span>';
   else {
     h += '<span class="fbar-name">' + esc(cf.name) + '</span><span class="fbar-n">' + (readFOn() ? novels.length : (counts[cf.id] || 0)) + '편</span>';
@@ -1945,7 +2037,10 @@ function renderLibrary(){
        [['recent','최근 하트순'],['new','최근 올린 순'],['old','처음 올린 순'],['mine','내 하트순'],['avg','평균 하트순'],['long','글자 많은 순'],['short','글자 적은 순']].map(o => '<option value="' + o[0] + '"' + (sortMode === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
        '</select>' + ic('down','sm') + '</label></div></div>';
 
+  if (searchQ && searchBy === 'b' && ready && bodyS.state === 'loading') h += '<div class="s-wait"><i></i>본문까지 찾는 중…</div>';
+  if (searchQ && searchBy === 'b' && ready && bodyS.state === 'fail') h += '<div class="notice">본문을 찾지 못했어요. 인터넷 연결을 확인해 주셔!</div>';
   if (!ready) h += skeleton();
+  else if (searchQ && searchBy === 'b' && !novels.length && bodyS.state !== 'ok') h += '';
   else if (loadFailed && !lib.novels.length) {
     h += '<div class="list"><div class="state">' + pair('bare') + '<b>서재를 불러오지 못했어요.</b><p>인터넷 연결을 확인해 주세요.</p><button class="btn" id="retryBtn">다시 시도</button></div></div>';
   } else {
@@ -1954,7 +2049,7 @@ function renderLibrary(){
       h += '<div class="list"><div class="state">' + pair('bare') + '<b>' + (readF.u ? '안 읽은 작품이 없어요' : '다 읽은 작품이 없어요') + '</b><p>' + (readF.u ? '전부 다 읽었다! 대단하다고?' : '끝까지 읽으면 여기에 모여요') + '</p><button class="btn" id="rfAll">모두 보기</button></div></div>';
     } else if (!novels.length) {
       h += '<div class="list"><div class="state">' + pair('bare') + (searchQ
-        ? '<b>찾는 작품이 없어요</b><p>제목의 다른 글자로 찾아봐 주셔!</p>'
+        ? '<b>찾는 작품이 없어요</b><p>' + (searchBy === 'b' ? '본문에 없는 글자다! 다른 글자나 제목으로 찾아봐 주셔!' : '제목에 없는 글자다! 다른 글자나 본문으로 찾아봐 주셔!') + '</p>'
         : isOwner
         ? '<b>' + (isFolder ? '이 폴더는 비어 있어요' : '아직 서재가 비어 있어요') + '</b><p>txt 또는 md 파일을 여기에 끌어다 놓거나 버튼으로 올려 주세요.</p>' + upBtn()
         : '<b>아직 올라온 작품이 없어요.</b>') + '</div></div>';
@@ -1975,8 +2070,9 @@ function renderLibrary(){
   }
   h += '</section>';
   // 맨 아래 검색창
-  h += '<form class="yz-search" id="srchForm" role="search"><span class="mg" aria-hidden="true">' + ic('search') + '</span><label class="sr" for="srch">작품 제목 검색</label>' +
-       '<input id="srch" type="search" placeholder="찾는 작품 제목을 입력해 주셔!" value="' + esc(searchQ) + '" autocomplete="off" enterkeyhint="search">' +
+  h += '<div class="yz-sby" role="group" aria-label="무엇으로 찾을지">' + [['t','제목으로'],['b','본문으로']].map(o => '<button type="button" data-sby="' + o[0] + '" class="' + (searchBy === o[0] ? 'on' : '') + '" aria-pressed="' + (searchBy === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
+       '<form class="yz-search" id="srchForm" role="search"><span class="mg" aria-hidden="true">' + ic('search') + '</span><label class="sr" for="srch" id="srchLb">' + (searchBy === 'b' ? '작품 본문 검색' : '작품 제목 검색') + '</label>' +
+       '<input id="srch" type="search" placeholder="' + SBY_PH[searchBy] + '" value="' + esc(searchQ) + '" autocomplete="off" enterkeyhint="search">' +
        '<button class="go" type="submit">찾기</button></form>';
   h += '</main><div class="yz-floor" aria-hidden="true"><span class="yz-pals"><span class="a">' + MILK + '</span><i>♥</i><span class="b">' + MAYO + '</span></span></div>';
   $app.innerHTML = h;
@@ -2001,9 +2097,27 @@ function renderLibrary(){
   });
   const sf = $app.querySelector('#srchForm');
   if (sf) sf.onsubmit = e => {
-    e.preventDefault(); searchQ = sf.querySelector('input').value.trim(); curPage = 1; render();
+    e.preventDefault(); searchQ = sf.querySelector('input').value.trim(); curPage = 1;
+    if (searchQ && searchBy === 'b') runBodySearch(searchQ);
+    render();
     const bd = $app.querySelector('.yz-drawer'); if (bd) bd.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
+  // 제목 / 본문 고르기: 검색 중이면 고른 쪽으로 바로 다시 찾아요
+  $app.querySelectorAll('[data-sby]').forEach(b => b.onclick = () => {
+    if (searchBy === b.dataset.sby) return;
+    searchBy = b.dataset.sby; saveUi();
+    const inp = $app.querySelector('#srch'), v = inp ? inp.value.trim() : '';
+    if (searchQ || v) {
+      searchQ = v || searchQ; curPage = 1;
+      if (searchBy === 'b') runBodySearch(searchQ);
+      render();
+      const nb = $app.querySelector('[data-sby="' + searchBy + '"]'); if (nb) nb.focus({ preventScroll: true });
+      return;
+    }
+    $app.querySelectorAll('[data-sby]').forEach(x => { const o = x.dataset.sby === searchBy; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o); });
+    if (inp) inp.placeholder = SBY_PH[searchBy];
+    const lb = $app.querySelector('#srchLb'); if (lb) lb.textContent = searchBy === 'b' ? '작품 본문 검색' : '작품 제목 검색';
+  });
   on('#clearSearch', () => { searchQ = ''; curPage = 1; render(); });
   on('#addFolder', async () => { const id = await createFolder(); if (id) { curFolder = id; searchQ = ''; curPage = 1; saveUi(); render(); } });
   $app.querySelectorAll('[data-rf]').forEach(c => c.onchange = () => {
@@ -2023,6 +2137,13 @@ function renderLibrary(){
     const b = row.querySelector('.hearts.edit .h[data-s="' + (myScore(id) || 1) + '"]'); if (b) b.focus({preventScroll:true});
   };
   bindHearts($app, afterRate);
+  if (searchQ && ready) {   // 본문에서 찾은 작품: 제목이나 찾은 곳 한 줄을 누르면 그 자리로
+    shown.filter(bodyHit).forEach(n => {
+      bindHit(n.id);
+      const a = $app.querySelector('.row[data-n="' + n.id + '"] .r-title'); if (a) a.addEventListener('click', () => { findReq = { id: n.id, q: bodyS.q }; });
+    });
+    fillSnips(shown);
+  }
   $app.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => novelMenu(b.dataset.menu, e.currentTarget));
   const tabOn = $app.querySelector('.tab.on'); if (tabOn && tabOn.scrollIntoView && isMobile()) tabOn.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
@@ -2201,6 +2322,9 @@ async function renderReader(id){
   catch(e) { const h = $app.querySelector('#bodyHost'); if (h) h.innerHTML = '<div class="state"><b>본문을 불러오지 못했어요.</b><p>인터넷 연결을 확인해 주세요.</p><button class="btn" id="rRetry">다시 시도</button></div>'; const b = $app.querySelector('#rRetry'); if (b) b.onclick = () => renderReader(id); return; }
   if (readerId !== id) return;
   $app.querySelector('#bodyHost').innerHTML = renderBody(n, text);
+  if (findReq && findReq.id === id && findReq.q) sf = { id, q: findReq.q, i: 0, len: 0, follow: true, told: false };
+  findReq = null;
+  sfPaint();
   hlText = text; loadHighlights(n);
 
   const sib = sorted(lib.novels.filter(x => x.folderId === n.folderId));
@@ -2234,7 +2358,7 @@ async function renderReader(id){
     io.observe(end); end._io = io;
   }
 
-  const p = progress[n.id];
+  const p = sf && sf.id === n.id ? 0 : progress[n.id];   // 검색에서 열면 이어 읽기 대신 찾은 곳으로
   if (pgOn()) {
     const resume = p && p > 0.01 && p < 0.95;
     pgLayout(resume ? p : 0);
@@ -2248,6 +2372,7 @@ async function renderReader(id){
       toast('읽던 곳부터 이어서 보여 드려요');
     });
   }
+  if (sf && sf.id === n.id && !pgOn()) requestAnimationFrame(() => sfShow());
   updateProg();
 }
 function updateProg(){
@@ -2270,6 +2395,7 @@ function saveProg(pct, wait){
 }
 window.addEventListener('scroll', () => {
   if (view !== 'reader' || !readerId || !document.querySelector('.body') || pgOn()) return;
+  if (Date.now() < sfQuiet) { updateProg(); return; }   // 찾은 곳으로 데려간 건 읽은 위치로 안 쳐요
   saveProg(updateProg());
 }, { passive: true });
 
@@ -2298,6 +2424,7 @@ function pgLayout(pct){
   const r = document.getElementById('pgR'); if (r) r.style.right = (side + 8) + 'px';
   const l = document.getElementById('pgL'); if (l) l.style.left = '8px';
   pgGo(pct >= 0.999 ? pg.B : Math.min(pg.B - 1, Math.round(pct * pg.B)), false, true);
+  if (sf && sf.follow && sf.len) sfShow();   // 쪽을 다시 나눠도 찾은 곳을 따라가요
 }
 // 본문이 몇 쪽인지 세요 (2026-12-11): 끝 표시 위치 + 실제로 넘친 단 너비 중 큰 쪽.
 // 둘 다 밀기(transform)와 상관없이 잴 수 있어서 넘기는 도중에도 다시 셀 수 있어요
@@ -2317,6 +2444,7 @@ function pgRecheck(){
 function pgGo(n, anim, quiet){
   const track = document.getElementById('pgTrack'); if (!track || !pgOn()) return;
   const was = pg.page;
+  if (!quiet && sf) sf.follow = false;
   // 끝 쪽(하트·댓글)으로 넘어가기 직전에 쪽 수를 한 번 더 세요 — 마지막 장을 건너뛰지 않게
   if (n >= pg.B && was < pg.B) { const b = pgCount(); if (b > pg.B) pg.B = b; }
   pg.page = Math.max(0, Math.min(pg.B, n));
@@ -2350,7 +2478,7 @@ function pgGuide(){
 }
 // 누르기 · 밀기 · 키보드
 let pgBusy = false;
-const PG_SKIP = '.rbar,.cpv,.cpv-scrim,.vset,.hlbar,.hlpop,.scrim,.modal,.sheet,.pop,.toasts,.pg-guide,.a-end,.pg-arrow,button,a,input,textarea,select';
+const PG_SKIP = '.rbar,.cpv,.cpv-scrim,.vset,.hlbar,.hlpop,.scrim,.modal,.sheet,.pop,.toasts,.pg-guide,.a-end,.pg-arrow,.sfbar,button,a,input,textarea,select';
 window.addEventListener('pointerdown', () => {
   const s = window.getSelection();
   pgBusy = !!document.querySelector('.hlpop,.hlbar,.vset,.pg-guide') || !!(s && !s.isCollapsed);   // 창을 닫거나 글자 고르기를 풀려고 누른 거면 안 넘겨요
@@ -2371,7 +2499,7 @@ let pgTx = null, pgTy = 0;
 document.addEventListener('touchstart', e => {
   pgTx = null;
   if (view !== 'reader' || !pgOn() || e.touches.length !== 1) return;
-  if (e.target.closest && e.target.closest('.rbar,.cpv,.vset,.hlbar,.hlpop,.scrim,.modal,.sheet,textarea,input')) return;
+  if (e.target.closest && e.target.closest('.rbar,.cpv,.vset,.hlbar,.hlpop,.sfbar,.scrim,.modal,.sheet,textarea,input')) return;
   pgTx = e.touches[0].clientX; pgTy = e.touches[0].clientY;
 }, { passive: true });
 document.addEventListener('touchend', e => {
@@ -2574,7 +2702,7 @@ function bodyEl(){ return document.querySelector('#bodyHost .body'); }
 function paintHighlights(n){
   const host = document.getElementById('bodyHost'); if (!host || hlText == null || readerId !== n.id) return;
   host.innerHTML = renderBody(n, hlText);
-  const body = bodyEl(); if (!body || !hlList.length) { pgRecheck(); return; }
+  const body = bodyEl(); if (!body || !hlList.length) { sfPaint(); pgRecheck(); return; }
   const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), nodes = [];
   let pos = 0;
   while (walker.nextNode()) { const t = walker.currentNode; nodes.push([t, pos]); pos += t.nodeValue.length; }
@@ -2594,6 +2722,7 @@ function paintHighlights(n){
     }
     t.parentNode.replaceChild(frag, t);
   });
+  sfPaint();
   pgRecheck();
 }
 // 고른 글자의 위치 (본문 처음부터 몇 번째 글자인지)
@@ -2613,7 +2742,84 @@ function selInBody(){
 }
 function hideHlBar(){ document.querySelectorAll('.hlbar').forEach(x => x.remove()); }
 function hideHlPop(){ document.querySelectorAll('.hlpop').forEach(x => x.remove()); }
-function closeReaderLayers(){ hideHlBar(); hideHlPop(); closePreview(); hlSel = null; }
+function closeReaderLayers(){ hideHlBar(); hideHlPop(); closePreview(); sfClose(); hlSel = null; }
+
+/* ---------- 찾은 곳 (2026-12-13): 검색 결과에서 열면 본문의 검색어에 밑줄 + 아래 막대로 ‹ › 넘겨 보기 ---------- */
+let sf = null, sfQuiet = 0;
+function sfPaint(){
+  if (!sf || sf.id !== readerId) return;
+  const body = bodyEl(); if (!body) return;
+  const low = body.textContent.toLowerCase(), k = sf.q.toLowerCase(), hits = [];
+  for (let i = low.indexOf(k); i >= 0 && hits.length < 500; i = low.indexOf(k, i + k.length)) hits.push([i, i + k.length, hits.length]);
+  sf.len = hits.length;
+  if (!hits.length) {
+    if (!sf.told) toast('본문에서 「' + sf.q + '」 자리를 못 찾았어요 (줄이 바뀌는 곳에 걸쳐 있을 수 있어요)', 4500);
+    sfClose(); return;
+  }
+  if (sf.i >= sf.len) sf.i = 0;
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), nodes = [];
+  let pos = 0;
+  while (walker.nextNode()) { const t = walker.currentNode; nodes.push([t, pos]); pos += t.nodeValue.length; }
+  let h0 = 0;
+  nodes.forEach(([t, s]) => {
+    const e = s + t.nodeValue.length;
+    while (h0 < hits.length && hits[h0][1] <= s) h0++;
+    const hs = []; for (let j = h0; j < hits.length && hits[j][0] < e; j++) hs.push(hits[j]);
+    if (!hs.length) return;
+    const frag = document.createDocumentFragment(); let c = s;
+    hs.forEach(([a, b, idx]) => {
+      const x = Math.max(a, s), y = Math.min(b, e);
+      if (x > c) frag.appendChild(document.createTextNode(t.nodeValue.slice(c - s, x - s)));
+      const m = document.createElement('mark'); m.className = 'sf' + (idx === sf.i ? ' cur' : ''); m.dataset.sf = idx;
+      m.textContent = t.nodeValue.slice(x - s, y - s); frag.appendChild(m); c = y;
+    });
+    if (c < e) frag.appendChild(document.createTextNode(t.nodeValue.slice(c - s)));
+    t.parentNode.replaceChild(frag, t);
+  });
+  sfBar();
+}
+function sfBar(){
+  let bar = document.querySelector('.sfbar');
+  if (!sf) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.className = 'sfbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', '찾은 곳');
+    bar.innerHTML = '<span class="sq2"></span><span class="cnt" aria-live="polite"></span><button data-sfm="-1" aria-label="앞에서 찾은 곳">‹</button><button data-sfm="1" aria-label="다음 찾은 곳">›</button><button class="x" data-sfx aria-label="찾기 닫기">' + ic('x') + '</button>';
+    bar.querySelectorAll('[data-sfm]').forEach(b => b.onclick = () => sfMove(+b.dataset.sfm));
+    bar.querySelector('[data-sfx]').onclick = sfClose;
+    document.body.appendChild(bar);
+  }
+  bar.querySelector('.sq2').textContent = '「' + sf.q + '」';
+  bar.querySelector('.cnt').textContent = (sf.i + 1) + ' / ' + sf.len;
+  bar.querySelectorAll('[data-sfm]').forEach(b => b.disabled = sf.len < 2);
+}
+function sfShow(){
+  if (!sf) return;
+  const el = document.querySelector('.body mark.sf[data-sf="' + sf.i + '"]'); if (!el) return;
+  sfQuiet = Date.now() + 1200;
+  if (pgOn()) {
+    const track = document.getElementById('pgTrack'); if (!track || !pg.step) return;
+    const off = el.getBoundingClientRect().left - track.getBoundingClientRect().left;
+    pgGo(Math.floor((off + 1) / pg.step), false, true);   // 찾은 곳 보여 주기는 읽은 위치로 저장하지 않아요
+  } else el.scrollIntoView({ block: 'center' });
+}
+function sfMove(d){
+  if (!sf || !sf.len) return;
+  document.querySelectorAll('.body mark.sf.cur').forEach(m => m.classList.remove('cur'));
+  sf.i = (sf.i + d + sf.len) % sf.len; sf.follow = true;
+  document.querySelectorAll('.body mark.sf[data-sf="' + sf.i + '"]').forEach(m => m.classList.add('cur'));
+  sfBar();
+  if (pgOn()) {
+    const track = document.getElementById('pgTrack'), el = document.querySelector('.body mark.sf[data-sf="' + sf.i + '"]');
+    if (track && el && pg.step) pgGo(Math.floor((el.getBoundingClientRect().left - track.getBoundingClientRect().left + 1) / pg.step), true, true);
+  } else { sfQuiet = Date.now() + 1200; const el = document.querySelector('.body mark.sf[data-sf="' + sf.i + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+function sfClose(){
+  const had = !!sf; sf = null; sfBar();
+  if (!had) return;
+  const body = bodyEl();
+  if (body) { body.querySelectorAll('mark.sf').forEach(m => m.replaceWith(...m.childNodes)); body.normalize(); }
+  pgRecheck();
+}
 function showHlBar(sel){
   const n = getNovel(readerId); if (!n) return;
   hideHlPop();
