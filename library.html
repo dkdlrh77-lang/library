@@ -1269,7 +1269,7 @@ let curPage = 1, searchQ = '', searchBy = 't';   // searchBy: 't' 제목 / 'b' �
 const PAGE = 5;
 
 const isMobile = () => matchMedia('(max-width:767px)').matches;
-const defaults = { theme:'berry', font:'ridi', size:18, lh:1.9, width:720, pgap:0.8, mode:'page', fx:'slide' };   // mode: 'page' 페이지 넘김(기본) / 'scroll' 스크롤
+const defaults = { theme:'auto', font:'ridi', size:18, lh:1.9, width:720, pgap:0.8, mode:'page', fx:'slide' };   // mode: 'page' 페이지 넘김(기본) / 'scroll' 스크롤
 let prefs = Object.assign({}, defaults);
 try { const s = localStorage.getItem('reader-prefs'); if (s) prefs = Object.assign(prefs, JSON.parse(s)); } catch(e){}
 // 겨울 디자인으로 바뀌면서 한 번만 새 기본값으로 맞춰요
@@ -1279,7 +1279,9 @@ if (!prefs.winter1) {
   if (isMobile()) prefs.size = 17;
   savePrefs();
 }
-if (prefs.theme !== 'berry' && prefs.theme !== 'night') prefs.theme = 'berry';
+// 폰 설정 따라 낮·밤 (2026-12-16): 한 번만 모두 '폰 설정 따라'로 바꿔요
+if (!prefs.themeAuto1) { prefs.theme = 'auto'; prefs.themeAuto1 = true; delete prefs.tmpTheme; savePrefs(); }
+if (['auto','berry','night'].indexOf(prefs.theme) < 0) prefs.theme = 'auto';
 let readF = { u: true, r: true };        // 읽음 거르기 (2026-11-28): u = 안 읽음(읽는 중 포함), r = 다 읽음
 try { const s = localStorage.getItem('lib-ui'); if (s) { const u = JSON.parse(s); curFolder = u.f || 'all'; sortMode = u.s || 'recent'; if (u.rf) readF = { u: u.rf.u !== false, r: u.rf.r !== false }; if (u.sb === 'b') searchBy = 'b'; } if (['recent','new','old','mine','avg','long','short'].indexOf(sortMode) < 0) sortMode = 'recent'; if (!readF.u && !readF.r) readF = { u: true, r: true }; } catch(e){}
 function saveUi(){ try{ localStorage.setItem('lib-ui', JSON.stringify({f:curFolder,s:sortMode,rf:readF,sb:searchBy})); }catch(e){} }
@@ -1294,10 +1296,19 @@ const FONTS = {
   sans:  { label:'고딕', css:'"Noto Sans KR", sans-serif' }
 };
 const THEMES = { berry:{ label:'낮 · 은빛 딸기우유', bg:'#F8F2F4', bar:'#3F4A63' }, night:{ label:'밤 · 먹색 금장', bg:'#1B1D22', bar:'#121317' } };
+// 폰(기기)의 다크 모드를 따라가요. 맨 위 달·해 버튼으로 바꾸면 폰 설정이 다음에 바뀔 때까지만 그 테마로
+const sysDark = matchMedia('(prefers-color-scheme: dark)');
+const sysTheme = () => sysDark.matches ? 'night' : 'berry';
+function curTheme(){
+  if (prefs.theme === 'berry' || prefs.theme === 'night') return prefs.theme;
+  const sys = sysTheme();
+  if (prefs.tmpTheme && prefs.tmpTheme.sys === sys) return prefs.tmpTheme.t;
+  return sys;
+}
 function applyPrefs(){
-  document.body.dataset.theme = prefs.theme;
+  document.body.dataset.theme = curTheme();
   document.body.classList.toggle('hl-off', !!prefs.hlOff);   // 형광펜 숨기기 (2026-11-17)
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = view === 'reader' ? THEMES[prefs.theme].bg : THEMES[prefs.theme].bar;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = view === 'reader' ? THEMES[curTheme()].bg : THEMES[curTheme()].bar;
   const r = document.documentElement.style;
   r.setProperty('--rfont', (FONTS[prefs.font] || FONTS.ridi).css);
   r.setProperty('--rsize', prefs.size + 'px');
@@ -1312,8 +1323,18 @@ function applyPrefs(){
   if (!pg) document.body.classList.remove('ui-off', 'pg-at-end');
 }
 applyPrefs();
-function themeMenu(anchor, after){ prefs.theme = prefs.theme === 'berry' ? 'night' : 'berry'; savePrefs(); applyPrefs(); after(); }
-const themeBtnHTML = cls => '<button class="icon-btn theme-btn ' + (cls||'') + '" data-theme-toggle aria-label="' + (prefs.theme === 'berry' ? '밤 테마(먹색 금장)로 바꾸기' : '낮 테마(은빛 딸기우유)로 바꾸기') + '" title="테마 바꾸기">' + ic(prefs.theme === 'berry' ? 'moon' : 'sun') + '</button>';
+function themeMenu(anchor, after){
+  const next = curTheme() === 'berry' ? 'night' : 'berry';
+  if (prefs.theme === 'auto') prefs.tmpTheme = { t: next, sys: sysTheme() }; else prefs.theme = next;
+  savePrefs(); applyPrefs(); after();
+}
+function onSysTheme(){
+  if (prefs.tmpTheme) { delete prefs.tmpTheme; savePrefs(); }
+  applyPrefs();
+  document.querySelectorAll('[data-theme-toggle]').forEach(b => { const t = document.createElement('div'); t.innerHTML = themeBtnHTML(''); const n = t.firstChild; b.setAttribute('aria-label', n.getAttribute('aria-label')); b.innerHTML = n.innerHTML; });
+}
+if (sysDark.addEventListener) sysDark.addEventListener('change', onSysTheme); else if (sysDark.addListener) sysDark.addListener(onSysTheme);
+const themeBtnHTML = cls => '<button class="icon-btn theme-btn ' + (cls||'') + '" data-theme-toggle aria-label="' + (curTheme() === 'berry' ? '밤 테마(먹색 금장)로 바꾸기' : '낮 테마(은빛 딸기우유)로 바꾸기') + '" title="테마 바꾸기">' + ic(curTheme() === 'berry' ? 'moon' : 'sun') + '</button>';
 function setDeco(on){ document.body.classList.toggle('deco', !!on); applyPrefs(); }
 
 /* ---------- helpers ---------- */
@@ -2954,7 +2975,7 @@ function toggleSettings(){
         (prefs.mode === 'page' ? '<div class="vlab">넘길 때 효과</div><div class="vmodes sm">' + [['slide','슬라이드'],['none','없음']].map(o => '<button data-fx="' + o[0] + '" class="' + (prefs.fx === o[0] ? 'on' : '') + '" aria-pressed="' + (prefs.fx === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' : '') +
       '</div>' +
       '<div class="vgrp"><div class="vlab">배경</div><div class="swatches">' +
-        Object.keys(THEMES).map(t => '<button class="swatch' + (prefs.theme === t ? ' on' : '') + '" data-theme="' + t + '" aria-pressed="' + (prefs.theme === t) + '"><i style="background:' + THEMES[t].bg + '"></i>' + THEMES[t].label + (prefs.theme === t ? '<span class="ck">' + ic('check','sm') + '</span>' : '') + '</button>').join('') +
+        ['auto'].concat(Object.keys(THEMES)).map(t => '<button class="swatch' + (prefs.theme === t ? ' on' : '') + '" data-theme="' + t + '" aria-pressed="' + (prefs.theme === t) + '"><i style="background:' + (t === 'auto' ? 'linear-gradient(135deg,' + THEMES.berry.bg + ' 50%,' + THEMES.night.bg + ' 50%)' : THEMES[t].bg) + '"></i>' + (t === 'auto' ? '폰 설정 따라 <small style="opacity:.7;margin-left:2px">(지금 ' + (sysTheme() === 'night' ? '밤' : '낮') + ')</small>' : THEMES[t].label) + (prefs.theme === t ? '<span class="ck">' + ic('check','sm') + '</span>' : '') + '</button>').join('') +
       '</div></div>' +
       '<div class="vgrp"><div class="vlab">글꼴</div><div class="fonts">' +
         Object.keys(FONTS).map(k => '<button data-font="' + k + '" class="' + (prefs.font === k ? 'on' : '') + '" aria-pressed="' + (prefs.font === k) + '" style="font-family:' + FONTS[k].css.replace(/"/g, "'") + '">' + FONTS[k].label + '</button>').join('') +
@@ -2964,7 +2985,7 @@ function toggleSettings(){
                  '<span class="val" aria-live="polite">' + c.fmt(v) + '</span><button data-step="' + k + ':1" aria-label="' + c.label + ' 늘리기"' + (v >= c.max - 1e-9 ? ' disabled' : '') + '>' + ic('plus') + '</button></div>'; }).join('') +
       '</div><div class="vreset"><button class="btn text" data-reset>기본값으로 되돌리기</button></div>';
     s.querySelector('[data-close]').onclick = () => s._close();
-    s.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { prefs.theme = b.dataset.theme; commit('[data-theme="' + b.dataset.theme + '"]'); });
+    s.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { prefs.theme = b.dataset.theme; delete prefs.tmpTheme; commit('[data-theme="' + b.dataset.theme + '"]'); });
     s.querySelectorAll('[data-font]').forEach(b => b.onclick = () => { prefs.font = b.dataset.font; commit('[data-font="' + b.dataset.font + '"]'); });
     s.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (prefs.mode === b.dataset.mode) return; prefs.mode = b.dataset.mode; commit('[data-mode="' + b.dataset.mode + '"]'); });
     s.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { prefs.fx = b.dataset.fx; commit('[data-fx="' + b.dataset.fx + '"]'); });
@@ -2973,7 +2994,7 @@ function toggleSettings(){
       prefs[k] = Math.round(Math.min(c.max, Math.max(c.min, prefs[k] + (+d) * c.step)) * 100) / 100;
       commit('[data-step="' + b.dataset.step + '"]');
     });
-    s.querySelector('[data-reset]').onclick = () => { prefs = Object.assign({}, defaults, { theme: prefs.theme, winter1: true, hlOff: prefs.hlOff, mode: prefs.mode, fx: prefs.fx }); if (isMobile()) prefs.size = 17; commit('[data-reset]'); };
+    s.querySelector('[data-reset]').onclick = () => { prefs = Object.assign({}, defaults, { theme: prefs.theme, themeAuto1: true, winter1: true, hlOff: prefs.hlOff, mode: prefs.mode, fx: prefs.fx }); if (isMobile()) prefs.size = 17; commit('[data-reset]'); };
   };
   const commit = focusSel => {
     const wasPg = pgOn(), max = document.documentElement.scrollHeight - innerHeight, pct = wasPg ? pgPct() : (max > 0 ? scrollY / max : 0);
