@@ -385,9 +385,11 @@ function loadFont(f){
 }
 
 /* ---------- 이 기기 설정 (화면 · 글꼴 · 크기 · 방마다 보기 방식) ---------- */
-let prefs = { theme: 'light', font: 'pretendard', size: 15.5, lh: 1.65, view: {} };
+let prefs = { theme: 'auto', font: 'pretendard', size: 15.5, lh: 1.65, view: {} };
 try { const p = JSON.parse(localStorage.getItem('sokdak-prefs') || 'null'); if (p) prefs = Object.assign(prefs, p); } catch (e) {}
 const savePrefs = () => { try { localStorage.setItem('sokdak-prefs', JSON.stringify(prefs)); } catch (e) {} };
+// 폰 설정(다크 모드) 따라가기가 기본 (2026-12-16): 예전에 골라 둔 화면도 한 번만 '폰 설정 따라'로
+if (!prefs.themeAuto1) { prefs.theme = 'auto'; prefs.themeAuto1 = true; savePrefs(); }
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyLook(){
   const dark = prefs.theme === 'dark' || (prefs.theme === 'auto' && darkMQ.matches);
