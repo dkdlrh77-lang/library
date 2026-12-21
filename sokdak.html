@@ -19,6 +19,7 @@
    게부장 타임 — 속닥속닥 (1:1 대화방)  2026-12-02
    무채색 · 낮/밤 · 말풍선/타래 · 글꼴 8종
    2026-12-08 대화창에 날짜·시간 숨김 → 말을 꾹 누르면 메뉴 맨 위에 표시
+   2026-12-21 말풍선·타래 양쪽 정렬, PC 말풍선 폭을 타래만큼
    ========================================================= */
 :root{--ui:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;--chat-font:var(--ui);--chat-size:15.5px;--chat-lh:1.65;--app-h:100dvh;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 body{--bg:#fff;--bg2:#f6f6f6;--fg:#111;--sub:#6b6b6b;--line:#e6e6e6;--line2:#d6d6d6;--seg:#f2f2f2;--segOn:#fff;--mine:#1c1c1c;--mineFg:#fff;--theirs:#f1f1f1;--act:#666;--actMine:#bdbdbd;--qbar:#c4c4c4;--qbarMine:#6a6a6a;--qMine:#c9c9c9;--avMe:#1c1c1c;--avMeFg:#fff;--avYou:#d9d9d9;--avYouFg:#333;--input:#fafafa;--btn:#111;--btnFg:#fff;--sel:#ececec;--hl:rgba(0,0,0,.08);--danger:#b3261e;--shadow:0 8px 28px rgba(0,0,0,.14)}
@@ -96,6 +97,8 @@ body:not(.set-open) .set{display:none}
 .cempty{flex:1;display:grid;place-items:center;color:var(--sub);font-size:14px;text-align:center;padding:20px}
 .scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
 .msgs{max-width:760px;margin:0 auto;padding:14px 14px 10px;font-family:var(--chat-font);font-size:var(--chat-size);line-height:var(--chat-lh);overflow-wrap:anywhere;word-break:keep-all}
+/* 2026-12-21 서재처럼 양쪽 정렬 (말풍선 · 타래 모두). 단어 중간에서도 줄을 바꿔 띄어쓰기가 넓게 벌어지지 않게 */
+.msgs .body,.pvbox .bub{text-align:justify;word-break:normal;line-break:normal}
 .more{display:block;margin:0 auto 12px;height:32px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;background:none;font:500 12.5px var(--ui);color:var(--sub)}
 .loadmsg{text-align:center;font:400 13px var(--ui);color:var(--sub);padding:30px 0}
 .day{text-align:center;font:400 12px var(--ui);color:var(--sub);margin:10px 0 16px}
@@ -134,6 +137,9 @@ body:not(.set-open) .set{display:none}
 .mbtn{display:none;flex:none;width:26px;height:26px;border:0;border-radius:50%;background:none;color:var(--sub);align-self:center;padding:0}
 .mbtn svg{width:16px;height:16px}
 @media (hover:hover) and (pointer:fine){.b-row:hover .mbtn,.t-post:hover .mbtn{display:grid;place-items:center}.mbtn:hover{background:var(--hl)}}
+/* 2026-12-21 PC 말풍선을 타래 폭만큼 넓게: 최대 16.8em 대신 대화 칸 끝까지. ⋯ 자리는 미리 비워 둬서 마우스를 올려도 말풍선이 흔들리지 않게 */
+@media (min-width:960px){.msgs .bub{max-width:100%}}
+@media (min-width:960px) and (hover:hover) and (pointer:fine){.b-row .mbtn{display:grid;place-items:center;visibility:hidden}.b-row:hover .mbtn{visibility:visible}}
 
 /* 타래 */
 .t-post{display:flex;gap:12px}
