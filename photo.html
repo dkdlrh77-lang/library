@@ -937,7 +937,8 @@ try { const t = localStorage.getItem('gbj-photo-tab'); if (TABS.some(x => x[0] =
 renderTabs();
 (async function boot(){
   if (!window.supabase) { $('sum').textContent = ''; $('notice').innerHTML = '<div class="notice">사진첩을 열지 못했어요. 인터넷 연결을 확인해 주세요.</div>'; return; }
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'gebujang-auth', storage: window.localStorage } });
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'gebujang-auth', storage: window.localStorage },
+    global: { fetch: (u, o) => fetch(u, String(u).includes('/functions/v1/') ? Object.assign({}, o, { keepalive: true }) : o) } });   // 앱을 바로 닫아도 알림 요청은 끝까지 나가게 (2026-12-24)
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   const { data } = await sb.auth.getSession();
   if (!data || !data.session) { location.replace('index.html'); return; }
@@ -946,7 +947,6 @@ renderTabs();
   myWho = own ? 'gin' : 'hiji'; otherWho = own ? 'hiji' : 'gin';
   renderGrid();
   route();
-  if (pushSupport() === 'ok' && 'Notification' in window && Notification.permission === 'granted') { const s = await currentSub(); if (s) saveSub(s).catch(() => {}); }
 })();
 window.ptrBlock = function(){ return !!cur || !!document.querySelector('.dim') || isPC(); };
 })();
@@ -987,5 +987,6 @@ window.ptrBlock = function(){ return !!cur || !!document.querySelector('.dim') |
   addEventListener('touchcancel', function(){ y0 = null; on = false; hide(); }, { passive: true });
 })();
 </script>
+<script src="push-keep.js"></script>
 </body>
 </html>

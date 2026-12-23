@@ -10,6 +10,7 @@ self.addEventListener('push', e => {
     icon: 'img/icon-192.png',
     badge: 'img/icon-192.png',
     tag: d.tag || undefined,
+    renotify: !!d.tag,   // 같은 이름표여도 소리·배너가 다시 나게 (되는 기기에서)
     data: { url: d.url || 'calendar.html' }
   }));
 });
